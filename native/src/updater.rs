@@ -276,6 +276,14 @@ where
     Ok(())
 }
 
+/// Version of the installed Larp runtime (file `runtime-version.txt` inside the runtime zip), empty if unknown.
+pub fn read_runtime_version(larp_dir: &str) -> String {
+    fs::read_to_string(Path::new(larp_dir).join("runtime-version.txt"))
+        .ok()
+        .and_then(|t| t.lines().next().map(|l| l.trim().trim_start_matches(['v', 'V']).to_string()))
+        .unwrap_or_default()
+}
+
 pub fn download_larp_runtime<F>(target_dir: &Path, mut on_progress: F) -> Result<(), String>
 where
     F: FnMut(u32, String),

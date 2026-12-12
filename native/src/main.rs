@@ -568,7 +568,20 @@ fn handle_ipc(state: Arc<AppState>, proxy: EventLoopProxy<UserEvent>, msg: IpcMe
                 let repo = msg.args.first().and_then(|v| v.as_str());
                 let info = check_github_updates(repo);
                 *state.last_update.lock().unwrap() = Some(info.clone());
-                serde_json::to_value(info).unwrap_or(Value::Null)
+                let mut val = serde_json::to_value(&info).unwrap_or(Value::Null);
+                let larp_dir = state.cfg.lock().unwrap().larp_dir.clone();
+                let rv = updater::read_runtime_version(&larp_dir);
+                let rt_new = info.ok && (rv.is_empty() || updater::is_newer(&info.latest_version, &rv));
+                if let Some(o) = val.as_object_mut() {
+                    o.insert("runtime_version".into(), json!(rv));
+                    o.insert("runtime_update_available".into(), json!(rt_new));
+                }
+                val
+            }
+
+            "runtime_version" => {
+                let larp_dir = state.cfg.lock().unwrap().larp_dir.clone();
+                json!({ "version": updater::read_runtime_version(&larp_dir) })
             }
 
             "install_update" => {

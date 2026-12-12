@@ -33,6 +33,8 @@ foreach ($f in $rootFiles) {
     if (Test-Path $p) { Copy-Item $p (Join-Path $stage $f) -Force }
 }
 
+$rv = ([regex]::Match((Get-Content (Join-Path $root 'version.py') -Raw), 'APP_VERSION\s*=\s*"([^"]+)"')).Groups[1].Value
+Set-Content -Path (Join-Path $stage 'runtime-version.txt') -Value $rv -Encoding ASCII
 if (Test-Path $outZip) { Remove-Item $outZip -Force }
 Write-Host "Compressing LarpRuntime_NVIDIA.zip..." -ForegroundColor Cyan
 Compress-Archive -Path "$stage\*" -DestinationPath $outZip -CompressionLevel Optimal -Force

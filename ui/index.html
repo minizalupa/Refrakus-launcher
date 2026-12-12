@@ -1087,6 +1087,14 @@ Click "Check for Updates" to check for a newer version.</div>
           </div>
 
           <div class="panel">
+            <div class="panel-title" data-i18n="updRuntimePanel">Larp Runtime Version</div>
+            <div id="runtimeStatus" class="update-box" style="margin-top:0;">...</div>
+            <div style="margin-top:12px; display:flex; gap:10px;">
+              <button class="btn-play" id="btnInstallRuntime" style="display:none; padding:11px 24px; font-size:13px;" onclick="downloadRuntime()" data-i18n="btnUpdRuntime">Update Larp</button>
+            </div>
+          </div>
+
+          <div class="panel">
             <div class="panel-title" data-i18n="updVersionsPanel">Switch / Previous Versions</div>
             <div class="field">
               <label data-i18n="lblSelectVersion">Select any available version to install or rollback</label>
@@ -1166,6 +1174,11 @@ Click "Check for Updates" to check for a newer version.</div>
       updTitle: "Updates",
       btnCheckNow: "Check for Updates",
       updStatusPanel: "Launcher Version",
+      updRuntimePanel: "Larp Runtime Version",
+      btnUpdRuntime: "Update Larp",
+      rtVerCurrent: (v) => `Larp runtime: ${v ? "v" + v : "unknown version"}. Click \"Check for Updates\" to look for a newer one.`,
+      rtVerAvail: (n, c) => `Larp runtime update available: v${n} (installed: ${c ? "v" + c : "unknown"}).`,
+      rtVerUpToDate: (v) => `Larp runtime is up to date (v${v}).`,
       updVersionsPanel: "Switch / Previous Versions",
       lblSelectVersion: "Select any available version to install or rollback",
       btnInstallUpd: "Update Now",
@@ -1278,6 +1291,11 @@ Click "Check for Updates" to check for a newer version.</div>
       updTitle: "Обновления",
       btnCheckNow: "Проверить обновления",
       updStatusPanel: "Версия лаунчера",
+      updRuntimePanel: "Версия Larp Runtime",
+      btnUpdRuntime: "Обновить Larp",
+      rtVerCurrent: (v) => `Larp runtime: ${v ? "v" + v : "версия неизвестна"}. Нажми «Проверить обновления», чтобы найти новую.`,
+      rtVerAvail: (n, c) => `Доступно обновление Larp runtime: v${n} (установлено: ${c ? "v" + c : "неизвестно"}).`,
+      rtVerUpToDate: (v) => `Larp runtime актуален (v${v}).`,
       updVersionsPanel: "Выбор / предыдущие версии",
       lblSelectVersion: "Выбери любую доступную версию для установки или отката",
       btnInstallUpd: "Обновить сейчас",
@@ -1677,6 +1695,32 @@ Click "Check for Updates" to check for a newer version.</div>
     }
   }
 
+  function renderRuntimeStatus(cur, latest, avail) {
+    const box = document.getElementById("runtimeStatus");
+    const btn = document.getElementById("btnInstallRuntime");
+    if (!box || !btn) return;
+    if (avail) {
+      box.textContent = t("rtVerAvail")(latest, cur);
+      btn.style.display = "inline-block";
+    } else if (latest) {
+      box.textContent = t("rtVerUpToDate")(cur);
+      btn.style.display = "none";
+    } else {
+      box.textContent = t("rtVerCurrent")(cur);
+      btn.style.display = "none";
+    }
+  }
+
+  async function loadRuntimeVersion() {
+    try {
+      const r = await pywebview.api.runtime_version();
+      renderRuntimeStatus(r.version || "", "", false);
+    } catch (e) {
+      setTimeout(loadRuntimeVersion, 1000);
+    }
+  }
+  window.addEventListener("load", () => setTimeout(loadRuntimeVersion, 800));
+
   async function checkUpdates() {
     const box = document.getElementById("updateStatus");
     const btn = document.getElementById("btnInstallUpdate");
@@ -1688,6 +1732,7 @@ Click "Check for Updates" to check for a newer version.</div>
       return;
     }
     renderReleasesList(res.releases || []);
+    renderRuntimeStatus(res.runtime_version, res.latest_version, !!res.runtime_update_available);
     if (res.update_available) {
       box.textContent = t("updAvail")(res.latest_version, res.current_version, res.notes);
       if (res.download_url) {
@@ -1752,6 +1797,7 @@ Click "Check for Updates" to check for a newer version.</div>
       renderState(res.state);
       showToast(t("rtInstalledToast"));
       stText.textContent = t("rtInstalledToast");
+      loadRuntimeVersion();
     } else {
       const err = res.error || "Download failed";
       showToast(err);
