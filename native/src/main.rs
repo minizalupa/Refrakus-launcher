@@ -445,7 +445,7 @@ fn handle_ipc(state: Arc<AppState>, proxy: EventLoopProxy<UserEvent>, msg: IpcMe
                         set_if_custom(&mut cmd, "LARP_FRAME_GENERATOR", &cfg.frame_generator);
                         set_if_custom(&mut cmd, "LARP_REFLEX", &cfg.reflex);
 
-                        // AURA / NVIDIA Larp Edition core optimizations (CPU, threads, Soft-RT + interior ambient)
+                        // NVIDIA Larp Edition core optimizations (CPU, threads, Soft-RT + interior ambient)
                         cmd.env("LARP_ALLOW_NO_RT", "1");
                         cmd.env("LARP_SSE4A_PATCH", "1");
                         cmd.env("LARP_CLZERO_PATCH", "1");
