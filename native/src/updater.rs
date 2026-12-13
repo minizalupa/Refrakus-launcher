@@ -178,6 +178,9 @@ pub fn check_github_updates(repo_opt: Option<&str>) -> UpdateCheckResult {
             continue;
         }
         let ver = tag.trim_start_matches(['v', 'V']).to_string();
+        if ver == "1.0.17" {
+            continue;
+        }
         let title = html_unescape(extract_tag_text(entry, "title").trim());
         let updated = extract_tag_text(entry, "updated");
         let date = updated.chars().take(10).collect::<String>();
@@ -276,12 +279,26 @@ where
     Ok(())
 }
 
-/// Version of the installed Larp runtime (file `runtime-version.txt` inside the runtime zip), empty if unknown.
+/// Version of the installed Larp runtime (reads `runtime-version.txt`, falling back to `BUILD.txt`), empty if unknown.
 pub fn read_runtime_version(larp_dir: &str) -> String {
-    fs::read_to_string(Path::new(larp_dir).join("runtime-version.txt"))
-        .ok()
-        .and_then(|t| t.lines().next().map(|l| l.trim().trim_start_matches(['v', 'V']).to_string()))
-        .unwrap_or_default()
+    let base = Path::new(larp_dir);
+    if let Ok(t) = fs::read_to_string(base.join("runtime-version.txt")) {
+        if let Some(v) = t.lines().next().map(|l| l.trim().trim_start_matches(['v', 'V']).to_string()) {
+            if !v.is_empty() {
+                return v;
+            }
+        }
+    }
+    if let Ok(t) = fs::read_to_string(base.join("BUILD.txt")) {
+        for tok in t.split_whitespace() {
+            let clean = tok.trim_matches(|c: char| !c.is_ascii_alphanumeric() && c != '.');
+            let v = clean.trim_start_matches(['v', 'V']);
+            if v.contains('.') && v.chars().all(|c| c.is_ascii_digit() || c == '.') {
+                return v.to_string();
+            }
+        }
+    }
+    String::new()
 }
 
 pub fn download_larp_runtime<F>(target_dir: &Path, mut on_progress: F) -> Result<(), String>

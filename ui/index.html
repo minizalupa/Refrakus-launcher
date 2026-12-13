@@ -689,6 +689,128 @@
   .ub-btn-sec:hover {
     background: rgba(255, 255, 255, 0.14);
   }
+  /* === Enhanced Vice City Glass & Smooth Motion Polish === */
+  @keyframes heroDrift {
+    0% { transform: scale(1.03) translate3d(0, 0, 0); }
+    50% { transform: scale(1.07) translate3d(-1.2%, -0.8%, 0); }
+    100% { transform: scale(1.03) translate3d(0, 0, 0); }
+  }
+  @keyframes tabReveal {
+    from { opacity: 0; transform: translateY(10px) scale(0.992); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  @keyframes playShimmer {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+  }
+  @keyframes softPulse {
+    0%, 100% { box-shadow: 0 0 18px rgba(255, 62, 157, 0.35), 0 6px 24px rgba(0, 0, 0, 0.45); }
+    50% { box-shadow: 0 0 28px rgba(44, 246, 232, 0.42), 0 8px 28px rgba(255, 62, 157, 0.35); }
+  }
+
+  .hero-bg {
+    animation: heroDrift 28s ease-in-out infinite;
+    will-change: transform;
+  }
+  .hero-overlay {
+    background:
+      radial-gradient(circle at 82% 18%, rgba(255, 62, 157, 0.14), transparent 45%),
+      radial-gradient(circle at 18% 85%, rgba(44, 246, 232, 0.12), transparent 45%),
+      linear-gradient(90deg, rgba(9, 6, 20, 0.93) 0%, rgba(11, 7, 24, 0.70) 46%, rgba(11, 7, 24, 0.38) 100%),
+      linear-gradient(180deg, rgba(10, 6, 22, 0.58) 0%, rgba(10, 6, 22, 0.16) 35%, rgba(9, 6, 20, 0.95) 100%);
+  }
+  .tab.active {
+    animation: tabReveal 0.30s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .panel, .quick-card {
+    backdrop-filter: blur(18px) saturate(135%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 10px 30px rgba(0, 0, 0, 0.34);
+    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.25s ease;
+  }
+  .panel:hover, .quick-card:hover {
+    border-color: rgba(255, 255, 255, 0.20);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 14px 36px rgba(0, 0, 0, 0.44);
+  }
+  .nav-btn {
+    transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .nav-btn:hover {
+    transform: translateX(3px);
+  }
+  .nav-btn.active {
+    box-shadow: inset 3px 0 0 var(--pink), 0 4px 18px rgba(255, 62, 157, 0.18);
+  }
+  .btn-play {
+    background-size: 200% 200%;
+    animation: playShimmer 5s ease infinite, softPulse 3.6s ease-in-out infinite;
+    transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), filter 0.2s ease;
+  }
+  .btn-play:hover {
+    transform: translateY(-2px) scale(1.018);
+    filter: brightness(1.08);
+  }
+  .btn-play:active {
+    transform: translateY(0) scale(0.98);
+  }
+  .btn-sec, .seg-btn, .win-btn {
+    transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .btn-sec:hover, .seg-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
+  }
+  .btn-sec:active, .seg-btn:active {
+    transform: scale(0.97);
+  }
+  select:focus, input[type="text"]:focus, input[type="number"]:focus {
+    outline: none;
+    border-color: var(--cyan);
+    box-shadow: 0 0 0 2px rgba(44, 246, 232, 0.22);
+  }
+  .ver-pill-rt {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(44, 246, 232, 0.14);
+    border: 1px solid rgba(44, 246, 232, 0.42);
+    color: var(--cyan);
+  }
+  #f10Search, #f10SectionFilter, #f10List select, #f10List input {
+    background: rgba(16, 11, 30, 0.90);
+    color: var(--text);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 10px;
+    padding: 8px 12px;
+    font-family: inherit;
+    font-size: 13px;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+  }
+  #f10Search::placeholder {
+    color: var(--muted);
+    opacity: 0.75;
+  }
+  #f10Search:hover, #f10SectionFilter:hover, #f10List select:hover, #f10List input:hover {
+    border-color: rgba(44, 246, 232, 0.45);
+    background: rgba(22, 15, 42, 0.95);
+  }
+  #f10SectionFilter option, #f10List select option {
+    background: #140e24;
+    color: var(--text);
+  }
+  ::-webkit-scrollbar { width: 7px; height: 7px; }
+  ::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.03); border-radius: 99px; }
+  ::-webkit-scrollbar-thumb { background: linear-gradient(180deg, rgba(255,62,157,0.55), rgba(44,246,232,0.55)); border-radius: 99px; }
+  ::-webkit-scrollbar-thumb:hover { background: linear-gradient(180deg, var(--pink), var(--cyan)); }
+  body.game-running .hero-bg,
+  body.game-running .btn-play {
+    animation: none !important;
+  }
+  body.game-running .panel,
+  body.game-running .quick-card {
+    backdrop-filter: none !important;
+  }
 </style>
 </head>
 <body>
@@ -700,7 +822,8 @@
       <div class="titlebar-left pywebview-drag-region">
         <img src="../assets/icon.png" class="brand-icon" alt="VI" />
         <span class="brand-name">Grand Theft Auto VI Launcher</span>
-        <span class="ver-pill" id="versionPill">v1.0.2</span>
+        <span class="ver-pill" id="versionPill">v1.0.19</span>
+        <span class="ver-pill-rt" id="runtimeVerPill">Larp: —</span>
       </div>
       <div class="win-controls">
         <button class="win-btn" onclick="pywebview.api.minimize_window()" title="Minimize">—</button>
@@ -729,7 +852,7 @@
             <span id="statusText">Ready to Launch</span>
           </div>
           <div id="gpuHint">Series S · RT Fallback</div>
-          <div id="rpcHint">Discord RPC: On</div>
+          <div id="rpcHint" style="display:none;">Discord RPC: On</div>
           <div id="playtimeSidebar" style="color:var(--cyan); font-weight:600;">⏱ 0m</div>
           <div id="authorHint" style="margin-top:4px; padding-top:6px; border-top:1px solid var(--border); color:#ffb3da; font-weight:600;">Author: @refrakus</div>
         </div>
@@ -781,7 +904,7 @@
               </div>
             </div>
 
-            <div class="quick-card">
+            <div class="quick-card" style="display:none;">
               <div class="quick-label" data-i18n="qDiscord">Discord Status</div>
               <div class="toggle-row">
                 <span>Discord RPC</span>
@@ -843,8 +966,10 @@
               <div class="field">
                 <label data-i18n="lblResolution">Screen Resolution</label>
                 <select id="cfgResolution">
-                  <option value="1664x936">1664 × 936 (Recommended for 6 GB)</option>
+                  <option value="3840x2160">3840 × 2160 (4K UHD)</option>
+                  <option value="2560x1440">2560 × 1440 (QHD)</option>
                   <option value="1920x1080">1920 × 1080 (Full HD)</option>
+                  <option value="1664x936">1664 × 936 (Recommended for 6 GB)</option>
                   <option value="1280x720">1280 × 720 (Max FPS)</option>
                   <option value="default">Default</option>
                 </select>
@@ -866,6 +991,7 @@
                   <option value="30">30 FPS</option>
                   <option value="40">40 FPS</option>
                   <option value="60">60 FPS</option>
+                  <option value="default">Default</option>
                 </select>
               </div>
 
@@ -907,6 +1033,7 @@
                 <select id="cfgFrameGen">
                   <option value="2x">2x</option>
                   <option value="3x">3x</option>
+                  <option value="4x">4x</option>
                   <option value="off">Off</option>
                   <option value="default">Default</option>
                 </select>
@@ -917,6 +1044,7 @@
                 <select id="cfgFrameGenBackend">
                   <option value="mvfg">MVFG (Any GPU)</option>
                   <option value="fsr">FSR FG</option>
+                  <option value="xess">Intel XeSS FG</option>
                   <option value="dlss">DLSS FG (RTX 40+)</option>
                   <option value="default">Default</option>
                 </select>
@@ -980,6 +1108,15 @@
 
             <div class="grid-2">
               <div class="field">
+                <label><span data-i18n="lblAmbient">Interior Ambient Light (Soft-RT)</span> <span id="valAmbient">0.65</span></label>
+                <input type="range" id="cfgAmbient" min="0" max="1.5" step="0.05" value="0.65"
+                  oninput="document.getElementById('valAmbient').textContent = Number(this.value).toFixed(2)" />
+              </div>
+              <div class="field">
+                <label data-i18n="lblPaceFps">Frame Pacing FPS (0 = off)</label>
+                <input type="number" id="cfgPaceFps" min="0" max="60" step="1" value="0" />
+              </div>
+              <div class="field">
                 <label><span data-i18n="lblHighlight">Highlight / Bloom Roll-off</span> <span id="valHighlight">0.40</span></label>
                 <input type="range" id="cfgHighlight" min="0" max="1" step="0.05" value="0.40"
                   oninput="document.getElementById('valHighlight').textContent = Number(this.value).toFixed(2)" />
@@ -989,7 +1126,45 @@
                 <input type="range" id="cfgShadow" min="0" max="0.8" step="0.05" value="0.25"
                   oninput="document.getElementById('valShadow').textContent = Number(this.value).toFixed(2)" />
               </div>
+              <div class="field">
+                <label data-i18n="lblPipeWait">Shader Wait Budget (ms/frame)</label>
+                <input type="number" id="cfgPipeWait" min="0" max="30" step="1" value="12" />
+              </div>
             </div>
+
+            <div class="toggle-row" style="margin-top: 14px;">
+              <div>
+                <div style="font-size:14px; font-weight:700;" data-i18n="dynLodTitle">Dynamic LOD (Auto Detail Scaling)</div>
+                <div style="font-size:12px; color:var(--muted);" data-i18n="dynLodDesc">Automatically adjusts draw distance (LARP_DYN_LOD) to stabilize FPS on 4–6 GB GPUs</div>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="cfgDynLod" />
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
+              <div class="panel-title" style="margin:0;" data-i18n="f10PanelTitle">All F10 Settings (Full settings.ini Editor)</div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button class="btn-sec" style="border-color: var(--cyan); padding:6px 12px; font-size:12px;" onclick="reloadFromF10()" data-i18n="btnReloadF10">Reload from F10</button>
+                <button class="btn-sec" style="border-color: #f59e0b; color:#fde68a; padding:6px 12px; font-size:12px;" onclick="resetF10Section()" data-i18n="btnResetF10">Reset Section</button>
+              </div>
+            </div>
+            <div style="font-size:12px; color:var(--muted); margin-bottom:12px;" data-i18n="f10PanelHint">
+              All F10 parameters are unlocked in-game and saved directly to settings.ini. Any change here applies immediately.
+            </div>
+            <div style="display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap;">
+              <input type="text" id="f10Search" placeholder="Search any F10 setting (shadow, gamma, water, lod, rt_)..." oninput="renderF10List()" style="flex:1; min-width:200px;" />
+              <select id="f10SectionFilter" onchange="renderF10List()" style="width:160px;">
+                <option value="all">All Sections</option>
+                <option value="picture">[picture]</option>
+                <option value="untested">[untested]</option>
+                <option value="layer">[layer]</option>
+              </select>
+            </div>
+            <div id="f10List" style="max-height:360px; overflow-y:auto; display:flex; flex-direction:column; gap:8px; padding-right:4px;"></div>
           </div>
         </section>
 
@@ -1039,7 +1214,7 @@
             <div id="setRtProgText" style="font-size:12px; color:var(--muted); margin-top:6px; display:none;"></div>
           </div>
 
-          <div class="panel">
+          <div class="panel" style="display:none;">
             <div class="panel-title">Discord Rich Presence</div>
             <div class="toggle-row">
               <div>
@@ -1089,8 +1264,12 @@ Click "Check for Updates" to check for a newer version.</div>
           <div class="panel">
             <div class="panel-title" data-i18n="updRuntimePanel">Larp Runtime Version</div>
             <div id="runtimeStatus" class="update-box" style="margin-top:0;">...</div>
-            <div style="margin-top:12px; display:flex; gap:10px;">
+            <div class="progress-wrap" id="updRtProgWrap" style="display:none; margin-top:10px;">
+              <div class="progress-bar" id="updRtProgBar"></div>
+            </div>
+            <div style="margin-top:12px; display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
               <button class="btn-play" id="btnInstallRuntime" style="display:none; padding:11px 24px; font-size:13px;" onclick="downloadRuntime()" data-i18n="btnUpdRuntime">Update Larp</button>
+              <button class="btn-sec" id="btnReinstallRuntime" style="border-color: var(--cyan); padding:9px 18px; font-size:12px;" onclick="downloadRuntime()" data-i18n="btnDlRuntime">Download / Update Larp Runtime</button>
             </div>
           </div>
 
@@ -1150,6 +1329,17 @@ Click "Check for Updates" to check for a newer version.</div>
       lblFrameGenBackend: "Frame Generator (F10)",
       lowVramTitle: "Low-VRAM Mode (4–6 GB GPUs, F10)",
       lowVramDesc: "Enables LARP_LOW_VRAM=1 and caps mip cache to 128 MB to prevent VRAM overflow",
+      lblAmbient: "Interior Ambient Light (Soft-RT)",
+      lblPaceFps: "Frame Pacing FPS (0 = off)",
+      lblPipeWait: "Shader Wait Budget (ms/frame)",
+      dynLodTitle: "Dynamic LOD (Auto Detail Scaling)",
+      dynLodDesc: "Automatically adjusts draw distance (LARP_DYN_LOD) to stabilize FPS on 4–6 GB GPUs",
+      f10PanelTitle: "All F10 Settings (Full settings.ini Editor)",
+      f10PanelHint: "All F10 parameters are unlocked in-game and saved directly to settings.ini. Any change here applies immediately.",
+      btnReloadF10: "Reload from F10",
+      btnResetF10: "Reset Section",
+      toastF10Reloaded: "Reloaded settings from F10 (settings.ini)",
+      toastF10Reset: "Section reset to default",
       lblBlur: "Motion Blur",
       gfxPanelRt: "Lighting Patch for GTX 1660 Super (DXR 1.0)",
       rtTitle: "Disable RayQuery (LARP_RT_NO_RAYQUERY)",
@@ -1176,9 +1366,9 @@ Click "Check for Updates" to check for a newer version.</div>
       updStatusPanel: "Launcher Version",
       updRuntimePanel: "Larp Runtime Version",
       btnUpdRuntime: "Update Larp",
-      rtVerCurrent: (v) => `Larp runtime: ${v ? "v" + v : "unknown version"}. Click \"Check for Updates\" to look for a newer one.`,
-      rtVerAvail: (n, c) => `Larp runtime update available: v${n} (installed: ${c ? "v" + c : "unknown"}).`,
-      rtVerUpToDate: (v) => `Larp runtime is up to date (v${v}).`,
+      rtVerCurrent: (v) => `Installed Larp Runtime: ${v ? "v" + v : "not detected"}. Click "Check for Updates" to check latest.`,
+      rtVerAvail: (n, c) => `Larp Runtime update available: v${n} (installed: ${c ? "v" + c : "not detected"}).`,
+      rtVerUpToDate: (v, n) => `Installed Larp Runtime: v${v} — up to date (latest: v${n || v}).`,
       updVersionsPanel: "Switch / Previous Versions",
       lblSelectVersion: "Select any available version to install or rollback",
       btnInstallUpd: "Update Now",
@@ -1267,6 +1457,17 @@ Click "Check for Updates" to check for a newer version.</div>
       lblFrameGenBackend: "Генератор кадров (F10)",
       lowVramTitle: "Режим Low-VRAM (4–6 ГБ видеокарты, F10)",
       lowVramDesc: "Включает LARP_LOW_VRAM=1 и ограничивает кэш мипов до 128 МБ против переполнения VRAM",
+      lblAmbient: "Освещение интерьеров (Soft-RT Ambient)",
+      lblPaceFps: "Плавный лимит FPS (Pace FPS, 0 = выкл)",
+      lblPipeWait: "Лимит ожидания шейдеров (мс/кадр)",
+      dynLodTitle: "Динамический LOD (авто-дистанция)",
+      dynLodDesc: "Автоматически подстраивает дальность прорисовки (LARP_DYN_LOD) для стабильного FPS",
+      f10PanelTitle: "Все параметры F10 (Полный редактор settings.ini)",
+      f10PanelHint: "Все пункты в меню F10 теперь разблокированы прямо в игре. Любое изменение здесь сразу сохраняется в settings.ini.",
+      btnReloadF10: "Перечитать из F10",
+      btnResetF10: "Сбросить секцию",
+      toastF10Reloaded: "Настройки перечитаны из F10 (settings.ini)",
+      toastF10Reset: "Секция сброшена на default",
       lblBlur: "Размытие в движении (Motion Blur)",
       gfxPanelRt: "Патч освещения для GTX 1660 Super (DXR 1.0)",
       rtTitle: "Отключить RayQuery (LARP_RT_NO_RAYQUERY)",
@@ -1293,9 +1494,9 @@ Click "Check for Updates" to check for a newer version.</div>
       updStatusPanel: "Версия лаунчера",
       updRuntimePanel: "Версия Larp Runtime",
       btnUpdRuntime: "Обновить Larp",
-      rtVerCurrent: (v) => `Larp runtime: ${v ? "v" + v : "версия неизвестна"}. Нажми «Проверить обновления», чтобы найти новую.`,
-      rtVerAvail: (n, c) => `Доступно обновление Larp runtime: v${n} (установлено: ${c ? "v" + c : "неизвестно"}).`,
-      rtVerUpToDate: (v) => `Larp runtime актуален (v${v}).`,
+      rtVerCurrent: (v) => `Установленный Larp Runtime: ${v ? "v" + v : "не определён"}. Нажми «Проверить обновления», чтобы сверить с сервером.`,
+      rtVerAvail: (n, c) => `Доступно обновление Larp Runtime: v${n} (установлено: ${c ? "v" + c : "не определено"}).`,
+      rtVerUpToDate: (v, n) => `Установленный Larp Runtime: v${v} — актуален (последняя: v${n || v}).`,
       updVersionsPanel: "Выбор / предыдущие версии",
       lblSelectVersion: "Выбери любую доступную версию для установки или отката",
       btnInstallUpd: "Обновить сейчас",
@@ -1484,6 +1685,9 @@ Click "Check for Updates" to check for a newer version.</div>
     lang = (c.language === "ru") ? "ru" : "en";
     document.getElementById("cfgLanguage").value = lang;
     document.getElementById("versionPill").textContent = "v" + s.version;
+    const rtPill = document.getElementById("runtimeVerPill");
+    if (rtPill) rtPill.textContent = s.runtime_version ? ("Larp v" + s.runtime_version) : "Larp: —";
+    if (!_lastRtCheck) renderRuntimeStatus(s.runtime_version || "", "", false);
 
     document.getElementById("prof-s").classList.toggle("active", c.console_profile === "series-s");
     document.getElementById("prof-x").classList.toggle("active", c.console_profile === "series-x");
@@ -1505,6 +1709,11 @@ Click "Check for Updates" to check for a newer version.</div>
     document.getElementById("cfgMotionBlur").value = c.motion_blur || "off";
     document.getElementById("cfgRtFallback").checked = !!c.rt_no_rayquery;
     document.getElementById("cfgPotatoMode").checked = !!c.potato_mode;
+    document.getElementById("cfgAmbient").value = Number(c.ambient_strength ?? 0.65);
+    document.getElementById("valAmbient").textContent = Number(c.ambient_strength ?? 0.65).toFixed(2);
+    document.getElementById("cfgPaceFps").value = Number(c.pace_fps ?? 0);
+    document.getElementById("cfgPipeWait").value = Number(c.pipeline_wait_ms ?? 12);
+    document.getElementById("cfgDynLod").checked = c.dyn_lod_enabled !== false;
     document.getElementById("cfgHighlight").value = Number(c.highlight_compress ?? 0.45);
     document.getElementById("valHighlight").textContent = Number(c.highlight_compress ?? 0.45).toFixed(2);
     document.getElementById("cfgShadow").value = Number(c.shadow_lift ?? 0.00);
@@ -1517,6 +1726,7 @@ Click "Check for Updates" to check for a newer version.</div>
   }
 
   function updateRunningUI(running, pathsOk = true) {
+    document.body.classList.toggle("game-running", !!running);
     const dot = document.getElementById("statusDot");
     const st = document.getElementById("statusText");
     const btn = document.getElementById("btnPlay");
@@ -1551,7 +1761,7 @@ Click "Check for Updates" to check for a newer version.</div>
     const base = state ? Object.assign({}, state.config) : {};
     base.language = document.getElementById("cfgLanguage").value;
     base.skip_intro = document.getElementById("qSkipIntro").checked;
-    base.discord_rpc = document.getElementById("qDiscordRpc").checked;
+    base.discord_rpc = true;
     base.resolution = document.getElementById("cfgResolution").value;
     base.texture_detail = document.getElementById("cfgTextureDetail").value;
     base.frame_rate = document.getElementById("cfgFrameRate").value;
@@ -1566,6 +1776,10 @@ Click "Check for Updates" to check for a newer version.</div>
     base.motion_blur = document.getElementById("cfgMotionBlur").value;
     base.rt_no_rayquery = document.getElementById("cfgRtFallback").checked;
     base.potato_mode = document.getElementById("cfgPotatoMode").checked;
+    base.ambient_strength = parseFloat(document.getElementById("cfgAmbient").value);
+    base.pace_fps = parseInt(document.getElementById("cfgPaceFps").value || "0", 10) || 0;
+    base.pipeline_wait_ms = parseInt(document.getElementById("cfgPipeWait").value || "12", 10) || 12;
+    base.dyn_lod_enabled = document.getElementById("cfgDynLod").checked;
     base.highlight_compress = parseFloat(document.getElementById("cfgHighlight").value);
     base.shadow_lift = parseFloat(document.getElementById("cfgShadow").value);
     base.larp_dir = document.getElementById("cfgLarpDir").value.trim();
@@ -1695,19 +1909,27 @@ Click "Check for Updates" to check for a newer version.</div>
     }
   }
 
+  let _lastRtCheck = false;
   function renderRuntimeStatus(cur, latest, avail) {
     const box = document.getElementById("runtimeStatus");
     const btn = document.getElementById("btnInstallRuntime");
+    const btnRe = document.getElementById("btnReinstallRuntime");
+    const rtPill = document.getElementById("runtimeVerPill");
+    if (rtPill && cur) rtPill.textContent = "Larp v" + cur;
     if (!box || !btn) return;
+    if (latest) _lastRtCheck = true;
     if (avail) {
       box.textContent = t("rtVerAvail")(latest, cur);
       btn.style.display = "inline-block";
+      if (btnRe) btnRe.style.display = "none";
     } else if (latest) {
-      box.textContent = t("rtVerUpToDate")(cur);
+      box.textContent = t("rtVerUpToDate")(cur || latest, latest);
       btn.style.display = "none";
+      if (btnRe) btnRe.style.display = "inline-block";
     } else {
       box.textContent = t("rtVerCurrent")(cur);
       btn.style.display = "none";
+      if (btnRe) btnRe.style.display = "inline-block";
     }
   }
 
@@ -1719,7 +1941,91 @@ Click "Check for Updates" to check for a newer version.</div>
       setTimeout(loadRuntimeVersion, 1000);
     }
   }
-  window.addEventListener("load", () => setTimeout(loadRuntimeVersion, 800));
+  let f10Items = [];
+
+  async function loadF10Settings() {
+    try {
+      const res = await pywebview.api.get_f10_settings();
+      if (res && res.ok) {
+        f10Items = res.items || [];
+        renderF10List();
+      }
+    } catch (e) {}
+  }
+
+  function renderF10List() {
+    const host = document.getElementById("f10List");
+    if (!host) return;
+    const q = (document.getElementById("f10Search")?.value || "").trim().toLowerCase();
+    const sec = document.getElementById("f10SectionFilter")?.value || "all";
+    const filtered = f10Items.filter(it => {
+      if (sec !== "all" && it.section.toLowerCase() !== sec) return false;
+      if (!q) return true;
+      return it.key.toLowerCase().includes(q) || it.label.toLowerCase().includes(q) || it.description.toLowerCase().includes(q);
+    });
+    if (!filtered.length) {
+      host.innerHTML = `<div style="font-size:12px; color:var(--muted); padding:8px;">No matching F10 settings found in settings.ini.</div>`;
+      return;
+    }
+    host.innerHTML = filtered.map((it) => {
+      const safeKey = it.key.replace(/"/g, "&quot;");
+      const safeSec = it.section.replace(/"/g, "&quot;");
+      const isCustom = it.value && it.value.toLowerCase() !== "default";
+      let control = "";
+      if (it.choices && it.choices.length > 0) {
+        const opts = it.choices.map(ch => {
+          const sel = ch.toLowerCase() === it.value.toLowerCase() ? "selected" : "";
+          return `<option value="${ch.replace(/"/g, "&quot;")}" ${sel}>${ch}</option>`;
+        }).join("");
+        control = `<select style="width:170px; padding:6px 8px; font-size:12px;" onchange="updateF10Setting('${safeSec}','${safeKey}',this.value)">${opts}</select>`;
+      } else {
+        control = `<input type="text" value="${it.value.replace(/"/g, "&quot;")}" style="width:170px; padding:6px 8px; font-size:12px;" onchange="updateF10Setting('${safeSec}','${safeKey}',this.value)" />`;
+      }
+      return `<div style="display:flex; justify-content:space-between; align-items:center; gap:12px; padding:8px 10px; border-radius:8px; background:rgba(255,255,255,0.03); border:1px solid ${isCustom ? 'rgba(44,246,232,0.35)' : 'rgba(255,255,255,0.06)'};">
+        <div style="min-width:0; flex:1;">
+          <div style="font-size:13px; font-weight:700; color:${isCustom ? 'var(--cyan)' : '#fff'};">${it.label} <span style="font-size:11px; color:var(--muted); font-weight:400;">[${it.section}] ${it.key}</span></div>
+          ${it.description ? `<div style="font-size:11px; color:var(--muted); margin-top:2px;">${it.description}</div>` : ""}
+        </div>
+        ${control}
+      </div>`;
+    }).join("");
+  }
+
+  async function updateF10Setting(section, key, value) {
+    const res = await pywebview.api.set_f10_setting(section, key, value);
+    if (res && res.ok) {
+      const it = f10Items.find(x => x.section === section && x.key === key);
+      if (it) it.value = value;
+      if (res.state) renderState(res.state);
+      renderF10List();
+      showToast(`${key} = ${value}`);
+    } else if (res && res.error) {
+      showToast(res.error);
+    }
+  }
+
+  async function reloadFromF10() {
+    const res = await pywebview.api.reload_from_f10();
+    if (res && res.ok) {
+      if (res.state) renderState(res.state);
+      f10Items = res.items || [];
+      renderF10List();
+      showToast(t("toastF10Reloaded"));
+    }
+  }
+
+  async function resetF10Section() {
+    const sec = document.getElementById("f10SectionFilter")?.value || "all";
+    const res = await pywebview.api.reset_f10_settings(sec);
+    if (res && res.ok) {
+      if (res.state) renderState(res.state);
+      f10Items = res.items || [];
+      renderF10List();
+      showToast(t("toastF10Reset"));
+    }
+  }
+
+  window.addEventListener("load", () => { setTimeout(loadRuntimeVersion, 800); setTimeout(loadF10Settings, 900); });
 
   async function checkUpdates() {
     const box = document.getElementById("updateStatus");
@@ -1830,6 +2136,7 @@ Click "Check for Updates" to check for a newer version.</div>
       const upd = await pywebview.api.check_updates();
       if (upd && upd.ok) {
         renderReleasesList(upd.releases || []);
+        renderRuntimeStatus(upd.runtime_version || (state ? state.runtime_version : ""), upd.latest_version, !!upd.runtime_update_available);
         if (upd.update_available) {
           document.getElementById("updateStatus").textContent = t("updAvail")(upd.latest_version, upd.current_version, upd.notes);
           if (upd.download_url) document.getElementById("btnInstallUpdate").style.display = "inline-block";

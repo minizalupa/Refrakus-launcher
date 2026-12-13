@@ -99,6 +99,9 @@ pub struct LauncherConfig {
     pub rt_no_rayquery: bool,
     pub low_vram: bool,
     pub potato_mode: bool,
+    pub ambient_strength: f64,
+    pub dyn_lod_enabled: bool,
+    pub pace_fps: u32,
     pub highlight_compress: f64,
     pub shadow_lift: f64,
     pub pipeline_wait_ms: u32,
@@ -113,6 +116,8 @@ pub struct LauncherConfig {
     pub frame_generator: String,
     pub reflex: String,
     pub motion_blur: String,
+    pub lighting_v2_migrated: bool,
+    pub aura_xess_migrated: bool,
     pub github_repo: String,
     pub auto_check_updates: bool,
     pub play_time_seconds: u64,
@@ -130,20 +135,25 @@ impl Default for LauncherConfig {
             rt_no_rayquery: true,
             low_vram: true,
             potato_mode: false,
+            ambient_strength: 0.65,
+            dyn_lod_enabled: true,
+            pace_fps: 0,
             highlight_compress: 0.45,
             shadow_lift: 0.00,
             pipeline_wait_ms: 12,
-            frame_rate: "30".to_string(),
-            stream_budget: "2000".to_string(),
-            card_budget: "2600".to_string(),
-            resolution: "1280x720".to_string(),
+            frame_rate: "60".to_string(),
+            stream_budget: "1600".to_string(),
+            card_budget: "2400".to_string(),
+            resolution: "1664x936".to_string(),
             texture_detail: "1 level down".to_string(),
             upscaler: "fsr".to_string(),
             upscaler_mode: "performance".to_string(),
             frame_generation: "2x".to_string(),
-            frame_generator: "mvfg".to_string(),
-            reflex: "boost".to_string(),
+            frame_generator: "xess".to_string(),
+            reflex: "default".to_string(),
             motion_blur: "off".to_string(),
+            lighting_v2_migrated: true,
+            aura_xess_migrated: true,
             github_repo: DEFAULT_GITHUB_REPO.to_string(),
             auto_check_updates: true,
             play_time_seconds: 0,
@@ -158,6 +168,7 @@ impl LauncherConfig {
         self.rt_no_rayquery = false;
         self.low_vram = true;
         self.potato_mode = false;
+        self.ambient_strength = 0.0;
         self.highlight_compress = 0.0;
         self.shadow_lift = 0.0;
         self.pipeline_wait_ms = 12;
@@ -172,6 +183,8 @@ impl LauncherConfig {
         self.frame_generator = "mvfg".to_string();
         self.reflex = "boost".to_string();
         self.motion_blur = "off".to_string();
+        self.lighting_v2_migrated = true;
+        self.aura_xess_migrated = true;
     }
 
     pub fn apply_gtx1660s_preset(&mut self) {
@@ -180,20 +193,23 @@ impl LauncherConfig {
         self.rt_no_rayquery = true;
         self.low_vram = true;
         self.potato_mode = false;
+        self.ambient_strength = 0.65;
         self.highlight_compress = 0.45;
         self.shadow_lift = 0.00;
         self.pipeline_wait_ms = 12;
-        self.frame_rate = "30".to_string();
-        self.stream_budget = "2000".to_string();
-        self.card_budget = "2600".to_string();
-        self.resolution = "1280x720".to_string();
+        self.frame_rate = "60".to_string();
+        self.stream_budget = "1600".to_string();
+        self.card_budget = "2400".to_string();
+        self.resolution = "1664x936".to_string();
         self.texture_detail = "1 level down".to_string();
         self.upscaler = "fsr".to_string();
         self.upscaler_mode = "performance".to_string();
         self.frame_generation = "2x".to_string();
-        self.frame_generator = "mvfg".to_string();
-        self.reflex = "boost".to_string();
+        self.frame_generator = "xess".to_string();
+        self.reflex = "default".to_string();
         self.motion_blur = "off".to_string();
+        self.lighting_v2_migrated = true;
+        self.aura_xess_migrated = true;
     }
 
     pub fn apply_gtx1650_preset(&mut self) {
@@ -202,6 +218,7 @@ impl LauncherConfig {
         self.rt_no_rayquery = true;
         self.low_vram = true;
         self.potato_mode = false;
+        self.ambient_strength = 0.85;
         self.highlight_compress = 0.45;
         self.shadow_lift = 0.00;
         self.pipeline_wait_ms = 12;
@@ -211,11 +228,13 @@ impl LauncherConfig {
         self.resolution = "1280x720".to_string();
         self.texture_detail = "2 levels down".to_string();
         self.upscaler = "fsr".to_string();
-        self.upscaler_mode = "ultra performance".to_string();
+        self.upscaler_mode = "performance".to_string();
         self.frame_generation = "2x".to_string();
         self.frame_generator = "mvfg".to_string();
-        self.reflex = "boost".to_string();
+        self.reflex = "default".to_string();
         self.motion_blur = "off".to_string();
+        self.lighting_v2_migrated = true;
+        self.aura_xess_migrated = true;
     }
 
     pub fn apply_potato_preset(&mut self) {
@@ -224,6 +243,7 @@ impl LauncherConfig {
         self.rt_no_rayquery = true;
         self.low_vram = true;
         self.potato_mode = true;
+        self.ambient_strength = 0.85;
         self.highlight_compress = 0.85;
         self.shadow_lift = 0.00;
         self.pipeline_wait_ms = 12;
@@ -233,11 +253,13 @@ impl LauncherConfig {
         self.resolution = "1280x720".to_string();
         self.texture_detail = "2 levels down".to_string();
         self.upscaler = "fsr".to_string();
-        self.upscaler_mode = "ultra performance".to_string();
+        self.upscaler_mode = "performance".to_string();
         self.frame_generation = "2x".to_string();
         self.frame_generator = "mvfg".to_string();
-        self.reflex = "boost".to_string();
+        self.reflex = "default".to_string();
         self.motion_blur = "off".to_string();
+        self.lighting_v2_migrated = true;
+        self.aura_xess_migrated = true;
     }
 
     pub fn apply_auto_detect(&mut self, gpu: &GpuInfo) {
@@ -265,8 +287,11 @@ impl LauncherConfig {
         self.motion_blur = "off".to_string();
         self.reflex = if gpu.is_nvidia { "boost" } else { "default" }.to_string();
         self.rt_no_rayquery = !gpu.supports_dxr11;
+        self.ambient_strength = if gpu.supports_dxr11 { 0.0 } else { 0.85 };
         self.highlight_compress = if gpu.supports_dxr11 { 0.0 } else { 0.45 };
         self.shadow_lift = 0.00;
+        self.lighting_v2_migrated = true;
+        self.aura_xess_migrated = true;
         self.upscaler = if gpu.is_nvidia && gpu.supports_dxr11 { "dlss" } else { "fsr" }.to_string();
 
         if gpu.vram_mb <= 6600 {
@@ -341,6 +366,38 @@ pub fn load_config() -> LauncherConfig {
         if let Ok(mut cfg) = serde_json::from_str::<LauncherConfig>(&txt) {
             if cfg.github_repo.trim().is_empty() {
                 cfg.github_repo = DEFAULT_GITHUB_REPO.to_string();
+            }
+            if !cfg.lighting_v2_migrated {
+                if cfg.rt_no_rayquery && cfg.ambient_strength >= 0.70 {
+                    cfg.ambient_strength = 0.85;
+                }
+                if cfg.frame_generator.eq_ignore_ascii_case("default")
+                    && !cfg.frame_generation.eq_ignore_ascii_case("off")
+                {
+                    cfg.frame_generator = "xess".to_string();
+                }
+                if cfg.upscaler_mode.eq_ignore_ascii_case("ultra performance") {
+                    cfg.upscaler_mode = "performance".to_string();
+                }
+                cfg.lighting_v2_migrated = true;
+                save_config(&cfg);
+                sync_larp_files(&cfg);
+            }
+            if !cfg.aura_xess_migrated {
+                if cfg.upscaler.eq_ignore_ascii_case("xess") {
+                    cfg.upscaler = "fsr".to_string();
+                }
+                if cfg.frame_generator.eq_ignore_ascii_case("xess")
+                    && cfg.reflex.eq_ignore_ascii_case("boost")
+                {
+                    cfg.reflex = "default".to_string();
+                }
+                if cfg.rt_no_rayquery && cfg.ambient_strength < 0.50 {
+                    cfg.ambient_strength = 0.85;
+                }
+                cfg.aura_xess_migrated = true;
+                save_config(&cfg);
+                sync_larp_files(&cfg);
             }
             return cfg;
         }
@@ -430,6 +487,29 @@ fn upsert_ini_key(text: &str, section: &str, key: &str, value: &str) -> String {
     out
 }
 
+fn ini_key_is_default_or_missing(text: &str, section: &str, key: &str) -> bool {
+    let mut in_section = section.is_empty();
+    let key_low = key.to_ascii_lowercase();
+    let sec_low = section.to_ascii_lowercase();
+    for line in text.lines() {
+        let trimmed = line.trim();
+        if trimmed.starts_with('[') && trimmed.ends_with(']') {
+            let name = trimmed[1..trimmed.len() - 1].trim().to_ascii_lowercase();
+            in_section = name == sec_low;
+            continue;
+        }
+        if in_section && !trimmed.starts_with(';') && !trimmed.starts_with('#') {
+            if let Some((lhs, rhs)) = trimmed.split_once('=') {
+                if lhs.trim().to_ascii_lowercase() == key_low {
+                    let val = rhs.split(';').next().unwrap_or(rhs).trim();
+                    return val.is_empty() || val.eq_ignore_ascii_case("default");
+                }
+            }
+        }
+    }
+    true
+}
+
 pub fn sync_larp_files(cfg: &LauncherConfig) {
     let larp_dir = Path::new(&cfg.larp_dir);
     if !larp_dir.is_dir() {
@@ -465,5 +545,225 @@ pub fn sync_larp_files(cfg: &LauncherConfig) {
     txt = upsert_ini_key(&txt, "picture", "reflex", &cfg.reflex);
     txt = upsert_ini_key(&txt, "picture", "texture_detail", &cfg.texture_detail);
     txt = upsert_ini_key(&txt, "picture", "motion_blur", &cfg.motion_blur);
+    if cfg.rt_no_rayquery {
+        if ini_key_is_default_or_missing(&txt, "picture", "exposure") {
+            txt = upsert_ini_key(&txt, "picture", "exposure", "-0.5");
+        }
+        const AURA_DXR10_DEFAULTS: &[(&str, &str, &str)] = &[
+            ("picture", "taa", "2"),
+            ("picture", "motion_blur_limit", "4"),
+            ("untested", "texture_quality", "low"),
+            ("untested", "texture_upgrades_a_frame", "20"),
+            ("untested", "object_detail_distance", "0.5"),
+            ("untested", "grass_lod", "0.25"),
+            ("untested", "small_cull_threshold", "4"),
+            ("untested", "tree_quality", "low"),
+            ("untested", "imposter_quality", "low"),
+            ("untested", "vehicle_hd_count", "1"),
+            ("untested", "global_illumination_quality", "low"),
+            ("untested", "lighting_quality", "low"),
+            ("untested", "bvh_quality", "low"),
+            ("untested", "rt_directional_shadows", "low"),
+            ("untested", "rt_local_shadows", "low"),
+            ("untested", "rt_lod_light_shadows", "off"),
+            ("untested", "rt_dynamic_shadows", "off"),
+            ("untested", "directional_shadow_quality", "medium"),
+            ("untested", "directional_screen_space_shadow_quality", "2"),
+            ("untested", "local_shadow_quality", "low"),
+            ("untested", "shadow_soft_shadows", "low"),
+            ("untested", "shadow_grass_shadows", "low"),
+            ("untested", "shadow_particle_shadows", "off"),
+            ("untested", "shadow_long_shadows", "off"),
+            ("untested", "reflection_quality", "low"),
+            ("untested", "mirror_quality", "low"),
+            ("untested", "ssro_sample_count", "1"),
+            ("untested", "volumetrics_quality", "low"),
+            ("untested", "volumetrics_lighting_quality", "low"),
+            ("untested", "water_quality", "low"),
+            ("untested", "water_lighting_quality", "low"),
+            ("untested", "water_simulation_quality", "low"),
+            ("untested", "subsurface_scatter_quality", "low"),
+            ("untested", "particle_quality", "low"),
+            ("untested", "decal_quality", "low"),
+        ];
+        for &(sec, k, val) in AURA_DXR10_DEFAULTS {
+            if ini_key_is_default_or_missing(&txt, sec, k) {
+                txt = upsert_ini_key(&txt, sec, k, val);
+            }
+        }
+    }
     let _ = fs::write(&settings_path, txt);
+
+    // 4. data\7952987A\menu_style.ini — ensure borderless DirectFlip mode for XeSS/FG when missing or empty
+    let menu_style_path = settings_dir.join("menu_style.ini");
+    let need_menu_style = fs::read_to_string(&menu_style_path)
+        .map(|s| s.trim().is_empty())
+        .unwrap_or(true);
+    if need_menu_style {
+        let _ = fs::write(&menu_style_path, "display_mode = borderless\r\n");
+    }
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct F10Setting {
+    pub section: String,
+    pub key: String,
+    pub value: String,
+    pub label: String,
+    pub description: String,
+    pub choices: Vec<String>,
+}
+
+fn parse_values_comment(comment: &str) -> Vec<String> {
+    let Some(idx) = comment.find("Values:") else {
+        return Vec::new();
+    };
+    let rest = &comment[idx + 7..];
+    let slice = rest.split('.').next().unwrap_or(rest).trim();
+    let mut out = Vec::new();
+    for part in slice.split(',') {
+        let p = part.trim();
+        if p.is_empty() {
+            continue;
+        }
+        // Expand integer ranges like "0 to 30" or "0 to 4"
+        if let Some((a, b)) = p.split_once(" to ") {
+            if let (Ok(start), Ok(end)) = (a.trim().parse::<i32>(), b.trim().parse::<i32>()) {
+                if start <= end && (end - start) <= 64 {
+                    for n in start..=end {
+                        out.push(n.to_string());
+                    }
+                    continue;
+                }
+            }
+        }
+        // Strip parenthetical hints like "default (by the card)"
+        let clean = if let Some(par) = p.find('(') {
+            p[..par].trim()
+        } else {
+            p
+        };
+        if !clean.is_empty() && !out.iter().any(|x| x == clean) {
+            out.push(clean.to_string());
+        }
+    }
+    out
+}
+
+pub fn read_f10_settings(larp_dir: &str) -> Vec<F10Setting> {
+    let settings_path = Path::new(larp_dir).join("data").join("7952987A").join("settings.ini");
+    let Ok(txt) = fs::read_to_string(&settings_path) else {
+        return Vec::new();
+    };
+    let mut items = Vec::new();
+    let mut section = String::new();
+    let mut comments: Vec<String> = Vec::new();
+
+    for raw in txt.lines() {
+        let line = raw.trim();
+        if line.is_empty() {
+            comments.clear();
+            continue;
+        }
+        if line.starts_with('[') && line.ends_with(']') {
+            section = line[1..line.len() - 1].trim().to_string();
+            comments.clear();
+            continue;
+        }
+        if let Some(c) = line.strip_prefix(';').or_else(|| line.strip_prefix('#')) {
+            comments.push(c.trim().to_string());
+            continue;
+        }
+        if let Some((k, v)) = line.split_once('=') {
+            let key = k.trim().to_string();
+            let value = v.split(';').next().unwrap_or(v).trim().to_string();
+            if key.is_empty() {
+                comments.clear();
+                continue;
+            }
+            let mut label = key.clone();
+            let mut description = String::new();
+            let mut choices = Vec::new();
+            for (i, c) in comments.iter().enumerate() {
+                if c.contains("Values:") {
+                    choices = parse_values_comment(c);
+                } else if i == 0 {
+                    if let Some((lbl, desc)) = c.split_once('.') {
+                        label = lbl.trim().to_string();
+                        description = desc.trim().to_string();
+                    } else {
+                        label = c.clone();
+                    }
+                } else if description.is_empty() {
+                    description = c.clone();
+                } else {
+                    description.push(' ');
+                    description.push_str(c);
+                }
+            }
+            if !choices.is_empty() && !choices.iter().any(|x| x.eq_ignore_ascii_case(&value)) {
+                choices.push(value.clone());
+            }
+            items.push(F10Setting {
+                section: section.clone(),
+                key,
+                value,
+                label,
+                description,
+                choices,
+            });
+            comments.clear();
+        }
+    }
+    items
+}
+
+pub fn set_f10_setting(larp_dir: &str, section: &str, key: &str, value: &str) -> Result<(), String> {
+    let settings_dir = Path::new(larp_dir).join("data").join("7952987A");
+    fs::create_dir_all(&settings_dir).map_err(|e| e.to_string())?;
+    let settings_path = settings_dir.join("settings.ini");
+    let txt = fs::read_to_string(&settings_path).unwrap_or_else(|_| format!("[{section}]\r\n"));
+    let updated = upsert_ini_key(&txt, section, key, value.trim());
+    fs::write(&settings_path, updated).map_err(|e| e.to_string())
+}
+
+pub fn reset_f10_settings(larp_dir: &str, section_filter: Option<&str>) -> Result<(), String> {
+    let items = read_f10_settings(larp_dir);
+    let settings_path = Path::new(larp_dir).join("data").join("7952987A").join("settings.ini");
+    let mut txt = fs::read_to_string(&settings_path).map_err(|e| e.to_string())?;
+    for it in items {
+        if let Some(sec) = section_filter {
+            if !sec.is_empty() && !it.section.eq_ignore_ascii_case(sec) {
+                continue;
+            }
+        }
+        txt = upsert_ini_key(&txt, &it.section, &it.key, "default");
+    }
+    fs::write(&settings_path, txt).map_err(|e| e.to_string())
+}
+
+impl LauncherConfig {
+    pub fn sync_from_f10_settings(&mut self) {
+        for it in read_f10_settings(&self.larp_dir) {
+            if !it.section.eq_ignore_ascii_case("picture") {
+                continue;
+            }
+            match it.key.as_str() {
+                "resolution" => self.resolution = it.value,
+                "frame_rate" => {
+                    if matches!(it.value.as_str(), "30" | "40" | "60") {
+                        self.frame_rate = it.value;
+                    }
+                }
+                "upscaler" => self.upscaler = it.value,
+                "upscaler_mode" => self.upscaler_mode = it.value,
+                "frame_generation" => self.frame_generation = it.value,
+                "frame_generator" => self.frame_generator = it.value,
+                "reflex" => self.reflex = it.value,
+                "texture_detail" => self.texture_detail = it.value,
+                "motion_blur" => self.motion_blur = it.value,
+                _ => {}
+            }
+        }
+    }
 }

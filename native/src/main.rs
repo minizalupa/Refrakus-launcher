@@ -37,7 +37,9 @@ const WM_SETICON: u32 = 0x0080;
 extern "system" {
     fn EnumWindows(cb: unsafe extern "system" fn(isize, isize) -> i32, lparam: isize) -> i32;
     fn GetWindowThreadProcessId(hwnd: isize, pid: *mut u32) -> u32;
+    fn IsWindow(hwnd: isize) -> i32;
     fn IsWindowVisible(hwnd: isize) -> i32;
+    fn GetWindowTextW(hwnd: isize, text: *mut u16, max_count: i32) -> i32;
     fn SetWindowTextW(hwnd: isize, text: *const u16) -> i32;
     fn LoadImageW(hinst: isize, name: *const u16, kind: u32, cx: i32, cy: i32, flags: u32) -> isize;
     fn SendMessageW(hwnd: isize, msg: u32, wparam: usize, lparam: isize) -> isize;
@@ -52,6 +54,7 @@ extern "system" {
 
 struct BrandCtx {
     pid: u32,
+    hwnd: isize,
     title: Vec<u16>,
     icon_big: isize,
     icon_small: isize,
@@ -63,6 +66,7 @@ unsafe extern "system" fn brand_enum_cb(hwnd: isize, lparam: isize) -> i32 {
     let mut wpid: u32 = 0;
     GetWindowThreadProcessId(hwnd, &mut wpid);
     if wpid == ctx.pid && IsWindowVisible(hwnd) != 0 {
+        ctx.hwnd = hwnd;
         SetWindowTextW(hwnd, ctx.title.as_ptr());
         if ctx.icon_big != 0 {
             SendMessageW(hwnd, WM_SETICON, 1, ctx.icon_big);
@@ -93,6 +97,7 @@ fn spawn_window_branding(pid: u32, icon_path: PathBuf) {
         };
         let mut ctx = BrandCtx {
             pid,
+            hwnd: 0,
             title: "Grand Theft Auto VI\0".encode_utf16().collect(),
             icon_big,
             icon_small,
@@ -103,11 +108,17 @@ fn spawn_window_branding(pid: u32, icon_path: PathBuf) {
             unsafe {
                 EnumWindows(brand_enum_cb, (&mut ctx as *mut BrandCtx) as isize);
             }
-            if ctx.applied {
-                for _ in 0..6 {
-                    thread::sleep(Duration::from_secs(2));
+            if ctx.applied && ctx.hwnd != 0 {
+                let target_slice = &ctx.title[..ctx.title.len() - 1];
+                let mut buf = [0u16; 128];
+                while unsafe { IsWindow(ctx.hwnd) != 0 } {
+                    thread::sleep(Duration::from_millis(50));
                     unsafe {
-                        EnumWindows(brand_enum_cb, (&mut ctx as *mut BrandCtx) as isize);
+                        let len = GetWindowTextW(ctx.hwnd, buf.as_mut_ptr(), buf.len() as i32);
+                        let n = (len.max(0) as usize).min(buf.len());
+                        if &buf[..n] != target_slice {
+                            SetWindowTextW(ctx.hwnd, ctx.title.as_ptr());
+                        }
                     }
                 }
                 break;
@@ -127,6 +138,7 @@ enum UserEvent {
     EvalJs(String),
     DragWindow,
     MinimizeWindow,
+    SetMinimized(bool),
     CloseWindow,
     ShowSplash,
     CloseSplash,
@@ -212,9 +224,11 @@ impl AppState {
         let cfg = self.cfg.lock().unwrap().clone();
         let paths = validate_paths(&cfg);
         let running = self.is_game_running();
+        let runtime_version = updater::read_runtime_version(&cfg.larp_dir);
         json!({
             "app_name": APP_NAME,
             "version": APP_VERSION,
+            "runtime_version": runtime_version,
             "config": cfg,
             "gpu": self.gpu,
             "paths": paths,
@@ -410,7 +424,6 @@ fn handle_ipc(state: Arc<AppState>, proxy: EventLoopProxy<UserEvent>, msg: IpcMe
 
                         cmd.env("LARP_CACHE_DIR", &cache_dir);
                         cmd.env("LARP_DATA_DIR", &data_dir);
-                        cmd.env("LARP_FRAME_RATE", &cfg.frame_rate);
                         cmd.env("LARP_DLSS_PATH", bin_dir.join("dlss"));
                         cmd.env("LARP_FSR_PATH", bin_dir.join("fsr"));
                         cmd.env("LARP_XESS_PATH", bin_dir.join("xess"));
@@ -426,24 +439,12 @@ fn handle_ipc(state: Arc<AppState>, proxy: EventLoopProxy<UserEvent>, msg: IpcMe
                         let _ = fs::write(&icon_file, ICON_ICO);
                         cmd.env("LARP_WINDOW_ICON", &icon_file);
 
+                        // NOTE: All F10 [picture] options (resolution, frame_rate, upscaler, upscaler_mode,
+                        // frame_generation, frame_generator, reflex, texture_detail, language, motion_blur)
+                        // are written to data\7952987A\settings.ini instead of LARP_* env vars,
+                        // so every single parameter stays 100% unlocked and editable live in F10!
                         let lang_val = if cfg.language == "ru" { "ru" } else { "en" };
-                        cmd.env("LARP_LANGUAGE", lang_val);
                         cmd.env("LARP_MENU_LANG", lang_val);
-
-                        // Sync all F10 [picture] settings via env so both game & F10 menu apply them
-                        let set_if_custom = |c: &mut Command, key: &str, val: &str| {
-                            let t = val.trim();
-                            if !t.is_empty() && !t.eq_ignore_ascii_case("default") {
-                                c.env(key, t);
-                            }
-                        };
-                        set_if_custom(&mut cmd, "LARP_RESOLUTION", &cfg.resolution);
-                        set_if_custom(&mut cmd, "LARP_TEXTURE_DETAIL", &cfg.texture_detail);
-                        set_if_custom(&mut cmd, "LARP_UPSCALER", &cfg.upscaler);
-                        set_if_custom(&mut cmd, "LARP_UPSCALER_SCALE", &cfg.upscaler_mode);
-                        set_if_custom(&mut cmd, "LARP_FRAME_GENERATION", &cfg.frame_generation);
-                        set_if_custom(&mut cmd, "LARP_FRAME_GENERATOR", &cfg.frame_generator);
-                        set_if_custom(&mut cmd, "LARP_REFLEX", &cfg.reflex);
 
                         // NVIDIA Larp Edition core optimizations (CPU, threads, Soft-RT + interior ambient)
                         cmd.env("LARP_ALLOW_NO_RT", "1");
@@ -458,11 +459,20 @@ fn handle_ipc(state: Arc<AppState>, proxy: EventLoopProxy<UserEvent>, msg: IpcMe
                         if cfg.rt_no_rayquery {
                             cmd.env("LARP_SOFT_RT", "1");
                             cmd.env("LARP_SOFT_RT_MISS", "1");
-                            cmd.env("LARP_RDNA1_AMBIENT", "0.85");
-                            cmd.env("LARP_RDNA1_AMBIENT_SHADE", "0.85,0.35");
-                            cmd.env("LARP_RDNA1_AMBIENT_REFLECT", "1.0");
-                            cmd.env("LARP_RDNA1_AMBIENT_ALPHA", "0");
-                            cmd.env("LARP_DYN_LOD", "15,19,0.5,0.75");
+                            let amb = cfg.ambient_strength.clamp(0.0, 1.5);
+                            if amb > 0.01 {
+                                cmd.env("LARP_RDNA1_AMBIENT", format!("{amb:.2}"));
+                                cmd.env("LARP_RDNA1_AMBIENT_SHADE", "0.85,0.35");
+                                cmd.env("LARP_RDNA1_AMBIENT_REFLECT", "0.15");
+                                cmd.env("LARP_RDNA1_AMBIENT_ALPHA", "0");
+                                cmd.env("LARP_RDNA1_AMBIENT_AIR", "0.02");
+                            }
+                            if cfg.dyn_lod_enabled {
+                                cmd.env("LARP_DYN_LOD", "15,19,0.5,0.75");
+                            }
+                        }
+                        if cfg.pace_fps >= 15 && cfg.pace_fps <= 60 {
+                            cmd.env("LARP_PACE_FPS", cfg.pace_fps.to_string());
                         }
 
                         cmd.arg("run").arg(&game_exe).arg("--execute");
@@ -507,12 +517,16 @@ fn handle_ipc(state: Arc<AppState>, proxy: EventLoopProxy<UserEvent>, msg: IpcMe
                                         thread::sleep(Duration::from_millis(400));
                                         if !st_splash.is_game_running() || started.elapsed() >= Duration::from_secs(28) {
                                             let _ = px_splash.send_event(UserEvent::CloseSplash);
+                                            if st_splash.is_game_running() {
+                                                let _ = px_splash.send_event(UserEvent::SetMinimized(true));
+                                            }
                                             break;
                                         }
                                         if let Ok(txt) = fs::read_to_string(&log_watch) {
                                             if txt.contains(" fps, ") {
                                                 thread::sleep(Duration::from_millis(600));
                                                 let _ = px_splash.send_event(UserEvent::CloseSplash);
+                                                let _ = px_splash.send_event(UserEvent::SetMinimized(true));
                                                 break;
                                             }
                                         }
@@ -531,6 +545,7 @@ fn handle_ipc(state: Arc<AppState>, proxy: EventLoopProxy<UserEvent>, msg: IpcMe
                                             let total = st_watch.flush_play_time(true);
                                             st_watch.rpc.stop();
                                             let _ = px_watch.send_event(UserEvent::CloseSplash);
+                                            let _ = px_watch.send_event(UserEvent::SetMinimized(false));
                                             emit_js(&px_watch, "onPlayTime", json!({ "seconds": total }));
                                             emit_js(&px_watch, "onGameStatus", json!({ "running": false, "rpc": false }));
                                             break;
@@ -582,6 +597,56 @@ fn handle_ipc(state: Arc<AppState>, proxy: EventLoopProxy<UserEvent>, msg: IpcMe
             "runtime_version" => {
                 let larp_dir = state.cfg.lock().unwrap().larp_dir.clone();
                 json!({ "version": updater::read_runtime_version(&larp_dir) })
+            }
+
+            "get_f10_settings" => {
+                let larp_dir = state.cfg.lock().unwrap().larp_dir.clone();
+                let items = config::read_f10_settings(&larp_dir);
+                json!({ "ok": true, "items": items })
+            }
+
+            "set_f10_setting" => {
+                let sec = msg.args.first().and_then(|v| v.as_str()).unwrap_or("picture");
+                let key = msg.args.get(1).and_then(|v| v.as_str()).unwrap_or("");
+                let val = msg.args.get(2).and_then(|v| v.as_str()).unwrap_or("default");
+                if key.is_empty() {
+                    json!({ "ok": false, "error": "Empty key" })
+                } else {
+                    let mut cfg = state.cfg.lock().unwrap().clone();
+                    match config::set_f10_setting(&cfg.larp_dir, sec, key, val) {
+                        Ok(()) => {
+                            cfg.sync_from_f10_settings();
+                            save_config(&cfg);
+                            *state.cfg.lock().unwrap() = cfg;
+                            json!({ "ok": true, "state": state.state_json() })
+                        }
+                        Err(e) => json!({ "ok": false, "error": e }),
+                    }
+                }
+            }
+
+            "reload_from_f10" => {
+                let mut cfg = state.cfg.lock().unwrap().clone();
+                cfg.sync_from_f10_settings();
+                save_config(&cfg);
+                *state.cfg.lock().unwrap() = cfg;
+                let items = config::read_f10_settings(&state.cfg.lock().unwrap().larp_dir);
+                json!({ "ok": true, "state": state.state_json(), "items": items })
+            }
+
+            "reset_f10_settings" => {
+                let sec = msg.args.first().and_then(|v| v.as_str()).filter(|s| !s.is_empty() && *s != "all");
+                let mut cfg = state.cfg.lock().unwrap().clone();
+                match config::reset_f10_settings(&cfg.larp_dir, sec) {
+                    Ok(()) => {
+                        cfg.sync_from_f10_settings();
+                        save_config(&cfg);
+                        *state.cfg.lock().unwrap() = cfg;
+                        let items = config::read_f10_settings(&state.cfg.lock().unwrap().larp_dir);
+                        json!({ "ok": true, "state": state.state_json(), "items": items })
+                    }
+                    Err(e) => json!({ "ok": false, "error": e }),
+                }
             }
 
             "install_update" => {
@@ -754,6 +819,9 @@ fn main() {
             }
             Event::UserEvent(UserEvent::MinimizeWindow) => {
                 window.set_minimized(true);
+            }
+            Event::UserEvent(UserEvent::SetMinimized(min)) => {
+                window.set_minimized(min);
             }
             Event::UserEvent(UserEvent::CloseWindow) => {
                 splash_holder = None;
