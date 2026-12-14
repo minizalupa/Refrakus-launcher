@@ -118,6 +118,8 @@ pub struct LauncherConfig {
     pub motion_blur: String,
     pub lighting_v2_migrated: bool,
     pub aura_xess_migrated: bool,
+    #[serde(default)]
+    pub gtx1660s_v20_migrated: bool,
     pub github_repo: String,
     pub auto_check_updates: bool,
     pub play_time_seconds: u64,
@@ -135,25 +137,26 @@ impl Default for LauncherConfig {
             rt_no_rayquery: true,
             low_vram: true,
             potato_mode: false,
-            ambient_strength: 0.65,
+            ambient_strength: 0.85,
             dyn_lod_enabled: true,
             pace_fps: 0,
-            highlight_compress: 0.45,
+            highlight_compress: 0.85,
             shadow_lift: 0.00,
             pipeline_wait_ms: 12,
             frame_rate: "60".to_string(),
-            stream_budget: "1600".to_string(),
-            card_budget: "2400".to_string(),
+            stream_budget: "1200".to_string(),
+            card_budget: "2000".to_string(),
             resolution: "1664x936".to_string(),
             texture_detail: "1 level down".to_string(),
             upscaler: "fsr".to_string(),
-            upscaler_mode: "performance".to_string(),
+            upscaler_mode: "balanced".to_string(),
             frame_generation: "2x".to_string(),
             frame_generator: "xess".to_string(),
             reflex: "default".to_string(),
             motion_blur: "off".to_string(),
             lighting_v2_migrated: true,
             aura_xess_migrated: true,
+            gtx1660s_v20_migrated: true,
             github_repo: DEFAULT_GITHUB_REPO.to_string(),
             auto_check_updates: true,
             play_time_seconds: 0,
@@ -185,6 +188,7 @@ impl LauncherConfig {
         self.motion_blur = "off".to_string();
         self.lighting_v2_migrated = true;
         self.aura_xess_migrated = true;
+        self.gtx1660s_v20_migrated = true;
     }
 
     pub fn apply_gtx1660s_preset(&mut self) {
@@ -193,23 +197,26 @@ impl LauncherConfig {
         self.rt_no_rayquery = true;
         self.low_vram = true;
         self.potato_mode = false;
-        self.ambient_strength = 0.65;
-        self.highlight_compress = 0.45;
+        self.ambient_strength = 0.85;
+        self.dyn_lod_enabled = true;
+        self.pace_fps = 0;
+        self.highlight_compress = 0.85;
         self.shadow_lift = 0.00;
         self.pipeline_wait_ms = 12;
         self.frame_rate = "60".to_string();
-        self.stream_budget = "1600".to_string();
-        self.card_budget = "2400".to_string();
+        self.stream_budget = "1200".to_string();
+        self.card_budget = "2000".to_string();
         self.resolution = "1664x936".to_string();
         self.texture_detail = "1 level down".to_string();
         self.upscaler = "fsr".to_string();
-        self.upscaler_mode = "performance".to_string();
+        self.upscaler_mode = "balanced".to_string();
         self.frame_generation = "2x".to_string();
         self.frame_generator = "xess".to_string();
         self.reflex = "default".to_string();
         self.motion_blur = "off".to_string();
         self.lighting_v2_migrated = true;
         self.aura_xess_migrated = true;
+        self.gtx1660s_v20_migrated = true;
     }
 
     pub fn apply_gtx1650_preset(&mut self) {
@@ -272,12 +279,10 @@ impl LauncherConfig {
         }
         if !gpu.supports_dxr11 && gpu.vram_mb <= 4600 {
             self.apply_gtx1650_preset();
-            self.reflex = if gpu.is_nvidia { "boost" } else { "default" }.to_string();
             return;
         }
         if !gpu.supports_dxr11 && gpu.vram_mb <= 6600 {
             self.apply_gtx1660s_preset();
-            self.reflex = if gpu.is_nvidia { "boost" } else { "default" }.to_string();
             return;
         }
 
@@ -399,6 +404,18 @@ pub fn load_config() -> LauncherConfig {
                 save_config(&cfg);
                 sync_larp_files(&cfg);
             }
+            if !cfg.gtx1660s_v20_migrated {
+                let gpu = detect_primary_gpu();
+                if !gpu.supports_dxr11 && gpu.vram_mb > 4600 && gpu.vram_mb <= 6600 {
+                    cfg.apply_gtx1660s_preset();
+                    save_config(&cfg);
+                    sync_larp_files(&cfg);
+                    apply_gtx1660s_ini_preset(&cfg);
+                } else {
+                    cfg.gtx1660s_v20_migrated = true;
+                    save_config(&cfg);
+                }
+            }
             return cfg;
         }
     }
@@ -510,6 +527,62 @@ fn ini_key_is_default_or_missing(text: &str, section: &str, key: &str) -> bool {
     true
 }
 
+const AURA_DXR10_DEFAULTS: &[(&str, &str, &str)] = &[
+    ("picture", "exposure", "-0.25"),
+    ("picture", "taa", "2"),
+    ("picture", "motion_blur_limit", "4"),
+    ("untested", "texture_quality", "low"),
+    ("untested", "texture_upgrades_a_frame", "20"),
+    ("untested", "object_detail_distance", "0.5"),
+    ("untested", "grass_lod", "0.25"),
+    ("untested", "small_cull_threshold", "4"),
+    ("untested", "tree_quality", "low"),
+    ("untested", "imposter_quality", "low"),
+    ("untested", "vehicle_hd_count", "1"),
+    ("untested", "global_illumination_quality", "low"),
+    ("untested", "lighting_quality", "low"),
+    ("untested", "bvh_quality", "low"),
+    ("untested", "rt_directional_shadows", "low"),
+    ("untested", "rt_local_shadows", "low"),
+    ("untested", "rt_lod_light_shadows", "off"),
+    ("untested", "rt_dynamic_shadows", "off"),
+    ("untested", "directional_shadow_quality", "medium"),
+    ("untested", "directional_screen_space_shadow_quality", "0"),
+    ("untested", "local_shadow_quality", "low"),
+    ("untested", "shadow_soft_shadows", "low"),
+    ("untested", "shadow_grass_shadows", "low"),
+    ("untested", "shadow_particle_shadows", "off"),
+    ("untested", "shadow_long_shadows", "off"),
+    ("untested", "reflection_quality", "low"),
+    ("untested", "mirror_quality", "low"),
+    ("untested", "ssro_sample_count", "2"),
+    ("untested", "volumetrics_quality", "low"),
+    ("untested", "volumetrics_lighting_quality", "low"),
+    ("untested", "water_quality", "low"),
+    ("untested", "water_lighting_quality", "low"),
+    ("untested", "water_simulation_quality", "low"),
+    ("untested", "subsurface_scatter_quality", "low"),
+    ("untested", "particle_quality", "low"),
+    ("untested", "decal_quality", "low"),
+];
+
+pub fn apply_gtx1660s_ini_preset(cfg: &LauncherConfig) {
+    let larp_dir = Path::new(&cfg.larp_dir);
+    if !larp_dir.is_dir() {
+        return;
+    }
+    let settings_dir = larp_dir.join("data").join("7952987A");
+    let _ = fs::create_dir_all(&settings_dir);
+    let settings_path = settings_dir.join("settings.ini");
+    let mut txt = fs::read_to_string(&settings_path).unwrap_or_else(|_| "[picture]\r\n".to_string());
+    for &(sec, k, val) in AURA_DXR10_DEFAULTS {
+        txt = upsert_ini_key(&txt, sec, k, val);
+    }
+    let _ = fs::write(&settings_path, txt);
+    let menu_style_path = settings_dir.join("menu_style.ini");
+    let _ = fs::write(&menu_style_path, "display_mode = borderless\r\n");
+}
+
 pub fn sync_larp_files(cfg: &LauncherConfig) {
     let larp_dir = Path::new(&cfg.larp_dir);
     if !larp_dir.is_dir() {
@@ -546,46 +619,6 @@ pub fn sync_larp_files(cfg: &LauncherConfig) {
     txt = upsert_ini_key(&txt, "picture", "texture_detail", &cfg.texture_detail);
     txt = upsert_ini_key(&txt, "picture", "motion_blur", &cfg.motion_blur);
     if cfg.rt_no_rayquery {
-        if ini_key_is_default_or_missing(&txt, "picture", "exposure") {
-            txt = upsert_ini_key(&txt, "picture", "exposure", "-0.5");
-        }
-        const AURA_DXR10_DEFAULTS: &[(&str, &str, &str)] = &[
-            ("picture", "taa", "2"),
-            ("picture", "motion_blur_limit", "4"),
-            ("untested", "texture_quality", "low"),
-            ("untested", "texture_upgrades_a_frame", "20"),
-            ("untested", "object_detail_distance", "0.5"),
-            ("untested", "grass_lod", "0.25"),
-            ("untested", "small_cull_threshold", "4"),
-            ("untested", "tree_quality", "low"),
-            ("untested", "imposter_quality", "low"),
-            ("untested", "vehicle_hd_count", "1"),
-            ("untested", "global_illumination_quality", "low"),
-            ("untested", "lighting_quality", "low"),
-            ("untested", "bvh_quality", "low"),
-            ("untested", "rt_directional_shadows", "low"),
-            ("untested", "rt_local_shadows", "low"),
-            ("untested", "rt_lod_light_shadows", "off"),
-            ("untested", "rt_dynamic_shadows", "off"),
-            ("untested", "directional_shadow_quality", "medium"),
-            ("untested", "directional_screen_space_shadow_quality", "2"),
-            ("untested", "local_shadow_quality", "low"),
-            ("untested", "shadow_soft_shadows", "low"),
-            ("untested", "shadow_grass_shadows", "low"),
-            ("untested", "shadow_particle_shadows", "off"),
-            ("untested", "shadow_long_shadows", "off"),
-            ("untested", "reflection_quality", "low"),
-            ("untested", "mirror_quality", "low"),
-            ("untested", "ssro_sample_count", "1"),
-            ("untested", "volumetrics_quality", "low"),
-            ("untested", "volumetrics_lighting_quality", "low"),
-            ("untested", "water_quality", "low"),
-            ("untested", "water_lighting_quality", "low"),
-            ("untested", "water_simulation_quality", "low"),
-            ("untested", "subsurface_scatter_quality", "low"),
-            ("untested", "particle_quality", "low"),
-            ("untested", "decal_quality", "low"),
-        ];
         for &(sec, k, val) in AURA_DXR10_DEFAULTS {
             if ini_key_is_default_or_missing(&txt, sec, k) {
                 txt = upsert_ini_key(&txt, sec, k, val);

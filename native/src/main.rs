@@ -311,6 +311,7 @@ fn handle_ipc(state: Arc<AppState>, proxy: EventLoopProxy<UserEvent>, msg: IpcMe
                 cfg.apply_gtx1660s_preset();
                 save_config(&cfg);
                 sync_larp_files(&cfg);
+                config::apply_gtx1660s_ini_preset(&cfg);
                 *state.cfg.lock().unwrap() = cfg;
                 state.state_json()
             }
@@ -338,6 +339,9 @@ fn handle_ipc(state: Arc<AppState>, proxy: EventLoopProxy<UserEvent>, msg: IpcMe
                 cfg.apply_auto_detect(&state.gpu);
                 save_config(&cfg);
                 sync_larp_files(&cfg);
+                if !state.gpu.supports_dxr11 && state.gpu.vram_mb > 4600 && state.gpu.vram_mb <= 6600 {
+                    config::apply_gtx1660s_ini_preset(&cfg);
+                }
                 *state.cfg.lock().unwrap() = cfg;
                 state.state_json()
             }
@@ -422,11 +426,13 @@ fn handle_ipc(state: Arc<AppState>, proxy: EventLoopProxy<UserEvent>, msg: IpcMe
                         let sr_dir = bin_dir.join("shader-replace");
                         let _ = fs::create_dir_all(&sr_dir);
 
+                        cmd.env("LARP_GAME_DIR", &cfg.game_dir);
                         cmd.env("LARP_CACHE_DIR", &cache_dir);
                         cmd.env("LARP_DATA_DIR", &data_dir);
                         cmd.env("LARP_DLSS_PATH", bin_dir.join("dlss"));
                         cmd.env("LARP_FSR_PATH", bin_dir.join("fsr"));
                         cmd.env("LARP_XESS_PATH", bin_dir.join("xess"));
+                        cmd.env("LARP_STREAMLINE_DIR", bin_dir.join("streamline"));
                         cmd.env("LARP_SHADER_REPLACE", &sr_dir);
                         cmd.env("LARP_DS_TRIGGERS", "1");
                         cmd.env("LARP_PROMPTS", "auto");
@@ -435,6 +441,10 @@ fn handle_ipc(state: Arc<AppState>, proxy: EventLoopProxy<UserEvent>, msg: IpcMe
                         cmd.env("LARP_HIGHLIGHT_COMPRESS", format!("{:.2}", cfg.highlight_compress));
                         cmd.env("LARP_SHADOW_LIFT", format!("{:.2}", cfg.shadow_lift));
                         cmd.env("LARP_WINDOW_TITLE", "Grand Theft Auto VI");
+                        cmd.env(
+                            "LARP_OVERLAY_THEME",
+                            "bg=#0d0818;bg-elevated=#160f29;surface=#1f1638;surface-hover=#2d1f52;border=#432c75;border-strong=#ff4d94;fg=#f7f2ff;fg-muted=#bbaae0;fg-subtle=#7c6aa6;accent=#ff4d94;ok=#00e5c3;warn=#ffbe42;danger=#ff4769",
+                        );
                         let icon_file = bin_dir.join("icon.ico");
                         let _ = fs::write(&icon_file, ICON_ICO);
                         cmd.env("LARP_WINDOW_ICON", &icon_file);
@@ -446,7 +456,7 @@ fn handle_ipc(state: Arc<AppState>, proxy: EventLoopProxy<UserEvent>, msg: IpcMe
                         let lang_val = if cfg.language == "ru" { "ru" } else { "en" };
                         cmd.env("LARP_MENU_LANG", lang_val);
 
-                        // NVIDIA Larp Edition core optimizations (CPU, threads, Soft-RT + interior ambient)
+                        // NVIDIA Larp Edition v1.1.0 core optimizations (CPU, threads, Soft-RT + interior ambient)
                         cmd.env("LARP_ALLOW_NO_RT", "1");
                         cmd.env("LARP_SSE4A_PATCH", "1");
                         cmd.env("LARP_CLZERO_PATCH", "1");
@@ -455,6 +465,17 @@ fn handle_ipc(state: Arc<AppState>, proxy: EventLoopProxy<UserEvent>, msg: IpcMe
                         cmd.env("LARP_WAIT_SPIN_US", "50");
                         cmd.env("LARP_FRAME_THREAD_PRIORITY", "1");
                         cmd.env("LARP_AUDIO_DECODE_THREAD", "1");
+                        cmd.env("LARP_TITLE_WATCHDOG", "0");
+                        cmd.env("LARP_KEEP_WORLD_LOAD", "1");
+                        cmd.env("LARP_SHARPENING", "0.75");
+                        cmd.env("LARP_STREAM_KEEP_SMALL", "128");
+                        cmd.env("LARP_PIPELINE_WORKERS", "8");
+                        cmd.env("LARP_COMPILE_RAM_LOW_MB", "1024");
+                        cmd.env("LARP_DSTORAGE_CACHE_GB", "20");
+
+                        if cfg.low_vram {
+                            cmd.env("LARP_KEPT_MIPS_MB", "64");
+                        }
 
                         if cfg.rt_no_rayquery {
                             cmd.env("LARP_SOFT_RT", "1");
@@ -463,12 +484,10 @@ fn handle_ipc(state: Arc<AppState>, proxy: EventLoopProxy<UserEvent>, msg: IpcMe
                             if amb > 0.01 {
                                 cmd.env("LARP_RDNA1_AMBIENT", format!("{amb:.2}"));
                                 cmd.env("LARP_RDNA1_AMBIENT_SHADE", "0.85,0.35");
-                                cmd.env("LARP_RDNA1_AMBIENT_REFLECT", "0.15");
-                                cmd.env("LARP_RDNA1_AMBIENT_ALPHA", "0");
-                                cmd.env("LARP_RDNA1_AMBIENT_AIR", "0.02");
+                                cmd.env("LARP_RDNA1_AMBIENT_REFLECT", "1.0");
                             }
                             if cfg.dyn_lod_enabled {
-                                cmd.env("LARP_DYN_LOD", "15,19,0.5,0.75");
+                                cmd.env("LARP_DYN_LOD", "15,19,0.6,0.8");
                             }
                         }
                         if cfg.pace_fps >= 15 && cfg.pace_fps <= 60 {

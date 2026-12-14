@@ -822,7 +822,7 @@
       <div class="titlebar-left pywebview-drag-region">
         <img src="../assets/icon.png" class="brand-icon" alt="VI" />
         <span class="brand-name">Grand Theft Auto VI Launcher</span>
-        <span class="ver-pill" id="versionPill">v1.0.19</span>
+        <span class="ver-pill" id="versionPill">v1.0.20</span>
         <span class="ver-pill-rt" id="runtimeVerPill">Larp: —</span>
       </div>
       <div class="win-controls">
@@ -933,7 +933,7 @@
           <div class="play-dock">
             <div class="dock-info">
               <div class="dock-title" id="dockTitle">Ready to launch</div>
-              <div class="dock-meta" id="dockMeta">1664×936 · 30 FPS · Textures: 1 level down · RT Fallback: On</div>
+              <div class="dock-meta" id="dockMeta">1664×936 · 60 FPS · Textures: 1 level down · RT Fallback: On</div>
               <div class="dock-meta" id="dockPlaytime" style="color:var(--cyan); font-weight:700; margin-top:2px;">⏱ Time Played: 0m</div>
             </div>
             <div class="play-actions">
@@ -997,12 +997,12 @@
 
               <div class="field">
                 <label data-i18n="lblBudget">VRAM Stream Budget (MB)</label>
-                <input type="number" id="cfgStreamBudget" min="1000" max="6000" step="100" value="2000" />
+                <input type="number" id="cfgStreamBudget" min="1000" max="6000" step="100" value="1400" />
               </div>
 
               <div class="field">
                 <label data-i18n="lblCardBudget">GPU Card Budget (MB, F10)</label>
-                <input type="text" id="cfgCardBudget" value="2600" placeholder="2400 / 2600 / default" />
+                <input type="text" id="cfgCardBudget" value="2200" placeholder="2200 / 2400 / default" />
               </div>
 
               <div class="field">
@@ -1108,8 +1108,8 @@
 
             <div class="grid-2">
               <div class="field">
-                <label><span data-i18n="lblAmbient">Interior Ambient Light (Soft-RT)</span> <span id="valAmbient">0.65</span></label>
-                <input type="range" id="cfgAmbient" min="0" max="1.5" step="0.05" value="0.65"
+                <label><span data-i18n="lblAmbient">Interior Ambient Light (Soft-RT)</span> <span id="valAmbient">0.68</span></label>
+                <input type="range" id="cfgAmbient" min="0" max="1.5" step="0.05" value="0.68"
                   oninput="document.getElementById('valAmbient').textContent = Number(this.value).toFixed(2)" />
               </div>
               <div class="field">
@@ -1117,13 +1117,13 @@
                 <input type="number" id="cfgPaceFps" min="0" max="60" step="1" value="0" />
               </div>
               <div class="field">
-                <label><span data-i18n="lblHighlight">Highlight / Bloom Roll-off</span> <span id="valHighlight">0.40</span></label>
-                <input type="range" id="cfgHighlight" min="0" max="1" step="0.05" value="0.40"
+                <label><span data-i18n="lblHighlight">Highlight / Bloom Roll-off</span> <span id="valHighlight">0.85</span></label>
+                <input type="range" id="cfgHighlight" min="0" max="1" step="0.05" value="0.85"
                   oninput="document.getElementById('valHighlight').textContent = Number(this.value).toFixed(2)" />
               </div>
               <div class="field">
-                <label><span data-i18n="lblShadow">Shadow Lift</span> <span id="valShadow">0.25</span></label>
-                <input type="range" id="cfgShadow" min="0" max="0.8" step="0.05" value="0.25"
+                <label><span data-i18n="lblShadow">Shadow Lift</span> <span id="valShadow">0.00</span></label>
+                <input type="range" id="cfgShadow" min="0" max="0.8" step="0.05" value="0.00"
                   oninput="document.getElementById('valShadow').textContent = Number(this.value).toFixed(2)" />
               </div>
               <div class="field">
@@ -1695,27 +1695,27 @@ Click "Check for Updates" to check for a newer version.</div>
     document.getElementById("qDiscordRpc").checked = !!c.discord_rpc;
     document.getElementById("cfgDiscordRpc").checked = !!c.discord_rpc;
 
-    document.getElementById("cfgResolution").value = c.resolution || "1920x1080";
+    document.getElementById("cfgResolution").value = c.resolution || "1664x936";
     document.getElementById("cfgTextureDetail").value = c.texture_detail || "1 level down";
-    document.getElementById("cfgFrameRate").value = String(c.frame_rate || "30");
-    document.getElementById("cfgStreamBudget").value = String(c.stream_budget || "2000");
-    document.getElementById("cfgCardBudget").value = String(c.card_budget || "2600");
+    document.getElementById("cfgFrameRate").value = String(c.frame_rate || "60");
+    document.getElementById("cfgStreamBudget").value = String(c.stream_budget || "1400");
+    document.getElementById("cfgCardBudget").value = String(c.card_budget || "2200");
     document.getElementById("cfgUpscaler").value = c.upscaler || "fsr";
     document.getElementById("cfgUpscalerMode").value = c.upscaler_mode || "performance";
     document.getElementById("cfgFrameGen").value = c.frame_generation || "2x";
-    document.getElementById("cfgFrameGenBackend").value = c.frame_generator || "mvfg";
+    document.getElementById("cfgFrameGenBackend").value = c.frame_generator || "xess";
     document.getElementById("cfgLowVram").checked = !!c.low_vram;
-    document.getElementById("cfgReflex").value = c.reflex || "boost";
+    document.getElementById("cfgReflex").value = c.reflex || "default";
     document.getElementById("cfgMotionBlur").value = c.motion_blur || "off";
     document.getElementById("cfgRtFallback").checked = !!c.rt_no_rayquery;
     document.getElementById("cfgPotatoMode").checked = !!c.potato_mode;
-    document.getElementById("cfgAmbient").value = Number(c.ambient_strength ?? 0.65);
-    document.getElementById("valAmbient").textContent = Number(c.ambient_strength ?? 0.65).toFixed(2);
+    document.getElementById("cfgAmbient").value = Number(c.ambient_strength ?? 0.68);
+    document.getElementById("valAmbient").textContent = Number(c.ambient_strength ?? 0.68).toFixed(2);
     document.getElementById("cfgPaceFps").value = Number(c.pace_fps ?? 0);
     document.getElementById("cfgPipeWait").value = Number(c.pipeline_wait_ms ?? 12);
-    document.getElementById("cfgDynLod").checked = c.dyn_lod_enabled !== false;
-    document.getElementById("cfgHighlight").value = Number(c.highlight_compress ?? 0.45);
-    document.getElementById("valHighlight").textContent = Number(c.highlight_compress ?? 0.45).toFixed(2);
+    document.getElementById("cfgDynLod").checked = !!c.dyn_lod_enabled;
+    document.getElementById("cfgHighlight").value = Number(c.highlight_compress ?? 0.85);
+    document.getElementById("valHighlight").textContent = Number(c.highlight_compress ?? 0.85).toFixed(2);
     document.getElementById("cfgShadow").value = Number(c.shadow_lift ?? 0.00);
     document.getElementById("valShadow").textContent = Number(c.shadow_lift ?? 0.00).toFixed(2);
 
@@ -1813,12 +1813,14 @@ Click "Check for Updates" to check for a newer version.</div>
     document.getElementById("qDiscordRpc").checked = document.getElementById("cfgDiscordRpc").checked;
     const s = await pywebview.api.save_settings(collectConfig());
     renderState(s);
+    loadF10Settings();
     showToast(t("toastSaved"));
   }
 
   async function applyAutoDetect() {
     const s = await pywebview.api.apply_auto_detect();
     renderState(s);
+    loadF10Settings();
     const gname = (s.gpu && s.gpu.name) ? s.gpu.name : "GPU";
     showToast(t("toastAutoDetect")(gname));
   }
@@ -1826,24 +1828,28 @@ Click "Check for Updates" to check for a newer version.</div>
   async function applyPreset3050() {
     const s = await pywebview.api.apply_rtx3050_4gb_preset();
     renderState(s);
+    loadF10Settings();
     showToast(t("toastPreset3050"));
   }
 
   async function applyPreset() {
     const s = await pywebview.api.apply_gtx1660s_preset();
     renderState(s);
+    loadF10Settings();
     showToast(t("toastPreset"));
   }
 
   async function applyPreset1650() {
     const s = await pywebview.api.apply_gtx1650_preset();
     renderState(s);
+    loadF10Settings();
     showToast(t("toastPreset1650"));
   }
 
   async function applyPresetPotato() {
     const s = await pywebview.api.apply_potato_preset();
     renderState(s);
+    loadF10Settings();
     showToast(t("toastPresetPotato"));
   }
 

@@ -15,13 +15,13 @@ New-Item -ItemType Directory -Force (Join-Path $stage 'bin') | Out-Null
 New-Item -ItemType Directory -Force (Join-Path $root 'dist') | Out-Null
 
 # Clean runtime files only
-$binFiles = @('larp.exe', 'icon.ico', 'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll')
+$binFiles = @('larp.exe', 'icon.ico', 'SDL3.dll', 'bindings.ini', 'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll')
 foreach ($f in $binFiles) {
     $p = Join-Path $src "bin\$f"
     if (Test-Path $p) { Copy-Item $p (Join-Path $stage "bin\$f") -Force }
 }
 
-$binDirs = @('D3D12', 'dlss', 'fsr', 'xess', 'shader-replace')
+$binDirs = @('D3D12', 'dlss', 'dlss-int8', 'fsr', 'mfg', 'streamline', 'xess', 'shader-replace')
 foreach ($d in $binDirs) {
     $p = Join-Path $src "bin\$d"
     if (Test-Path $p) { Copy-Item $p (Join-Path $stage "bin\$d") -Recurse -Force }
