@@ -863,7 +863,7 @@
       <div class="titlebar-left pywebview-drag-region">
         <img src="../assets/icon.png" class="brand-icon" alt="VI" />
         <span class="brand-name">Grand Theft Auto VI Launcher</span>
-        <span class="ver-pill" id="versionPill">v1.0.21</span>
+        <span class="ver-pill" id="versionPill">v1.0.22</span>
         <span class="ver-pill-rt" id="runtimeVerPill">Larp: —</span>
       </div>
       <div class="win-controls">
@@ -1217,13 +1217,24 @@
           </div>
 
           <div class="panel">
-            <div class="panel-title" data-i18n="setLangPanel">Language / Язык</div>
-            <div class="field" style="max-width: 320px;">
-              <label data-i18n="lblLang">Launcher Interface Language</label>
-              <select id="cfgLanguage" onchange="changeLanguage(this.value)">
-                <option value="en">English (Default)</option>
-                <option value="ru">Русский</option>
-              </select>
+            <div class="panel-title" data-i18n="setLangPanel">Language & Input / Язык и ввод</div>
+            <div class="grid-2">
+              <div class="field">
+                <label data-i18n="lblLang">Launcher Interface Language</label>
+                <select id="cfgLanguage" onchange="changeLanguage(this.value)">
+                  <option value="en">English (Default)</option>
+                  <option value="ru">Русский</option>
+                </select>
+              </div>
+              <div class="field">
+                <label data-i18n="lblPromptsStyle">On-Screen Button Prompts</label>
+                <select id="cfgPromptsStyle">
+                  <option value="auto">Auto (PC / PlayStation / Xbox)</option>
+                  <option value="keys">PC Keyboard & Mouse</option>
+                  <option value="playstation">PlayStation (DualShock / DualSense)</option>
+                  <option value="xbox">Xbox Controller</option>
+                </select>
+              </div>
             </div>
           </div>
 
@@ -1402,8 +1413,9 @@ Click "Check for Updates" to check for a newer version.</div>
       lblHighlight: "Highlight / Bloom Roll-off",
       lblShadow: "Shadow Lift",
       setTitle: "Settings & Paths",
-      setLangPanel: "Language / Язык",
+      setLangPanel: "Language & Input / Язык и ввод",
       lblLang: "Launcher Interface Language",
+      lblPromptsStyle: "On-Screen Button Prompts",
       setPathsPanel: "File Locations",
       lblLarpDir: "Larp Folder (contains bin\\larp.exe)",
       lblGameDir: "GTA 6 Folder (contains game_scarlett_master.exe)",
@@ -1540,8 +1552,9 @@ Click "Check for Updates" to check for a newer version.</div>
       lblHighlight: "Сжатие пересветов / Bloom",
       lblShadow: "Подъём тёмных теней",
       setTitle: "Настройки и пути",
-      setLangPanel: "Язык / Language",
+      setLangPanel: "Язык и ввод / Language & Input",
       lblLang: "Язык интерфейса лаунчера",
+      lblPromptsStyle: "Иконки кнопок на экране",
       setPathsPanel: "Расположение файлов",
       lblLarpDir: "Папка Larp (где лежит bin\\larp.exe)",
       lblGameDir: "Папка GTA 6 (где лежит game_scarlett_master.exe)",
@@ -1883,6 +1896,8 @@ Click "Check for Updates" to check for a newer version.</div>
     document.getElementById("cfgLowVram").checked = !!c.low_vram;
     document.getElementById("cfgReflex").value = c.reflex || "default";
     document.getElementById("cfgMotionBlur").value = c.motion_blur || "off";
+    const psEl = document.getElementById("cfgPromptsStyle");
+    if (psEl) psEl.value = c.prompts_style || "auto";
     document.getElementById("cfgRtFallback").checked = !!c.rt_no_rayquery;
     document.getElementById("cfgPotatoMode").checked = !!c.potato_mode;
     document.getElementById("cfgAmbient").value = Number(c.ambient_strength ?? 0.68);
@@ -1951,6 +1966,8 @@ Click "Check for Updates" to check for a newer version.</div>
     base.low_vram = document.getElementById("cfgLowVram").checked;
     base.reflex = document.getElementById("cfgReflex").value;
     base.motion_blur = document.getElementById("cfgMotionBlur").value;
+    const psEl = document.getElementById("cfgPromptsStyle");
+    base.prompts_style = psEl ? psEl.value : "auto";
     base.rt_no_rayquery = document.getElementById("cfgRtFallback").checked;
     base.potato_mode = document.getElementById("cfgPotatoMode").checked;
     base.ambient_strength = parseFloat(document.getElementById("cfgAmbient").value);

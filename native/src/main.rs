@@ -513,7 +513,13 @@ fn handle_ipc(state: Arc<AppState>, proxy: EventLoopProxy<UserEvent>, msg: IpcMe
                         cmd.env("LARP_STREAMLINE_DIR", bin_dir.join("streamline"));
                         cmd.env("LARP_SHADER_REPLACE", &sr_dir);
                         cmd.env("LARP_DS_TRIGGERS", "1");
-                        cmd.env("LARP_PROMPTS", "keys");
+                        let prompts_val = match cfg.prompts_style.trim().to_ascii_lowercase().as_str() {
+                            "keys" | "keycaps" | "keyboard" | "kb" => "keys",
+                            "playstation" | "ps" | "dualsense" => "playstation",
+                            "xbox" | "off" | "0" => "xbox",
+                            _ => "auto",
+                        };
+                        cmd.env("LARP_PROMPTS", prompts_val);
                         cmd.env("LARP_TRAINER", "1");
                         cmd.env("LARP_PIPELINE_WAIT_MS", cfg.pipeline_wait_ms.to_string());
                         cmd.env("LARP_HIGHLIGHT_COMPRESS", format!("{:.2}", cfg.highlight_compress));

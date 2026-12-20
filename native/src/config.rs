@@ -138,7 +138,7 @@ NativeAim = 1\n\
 AimSensitivity = 0.0015\n\
 InvertY = 0\n\
 MenuMouse = 1\n\
-Prompts = keys\n\
+Prompts = auto\n\
 KeyboardDriving = 1\n\
 VehicleAutoCenter = off\n\
 NativeActions = 1\n\
@@ -224,6 +224,8 @@ pub struct LauncherConfig {
     pub frame_generator: String,
     pub reflex: String,
     pub motion_blur: String,
+    #[serde(default = "default_prompts_style")]
+    pub prompts_style: String,
     pub lighting_v2_migrated: bool,
     pub aura_xess_migrated: bool,
     #[serde(default)]
@@ -233,6 +235,10 @@ pub struct LauncherConfig {
     pub github_repo: String,
     pub auto_check_updates: bool,
     pub play_time_seconds: u64,
+}
+
+fn default_prompts_style() -> String {
+    "auto".to_string()
 }
 
 impl Default for LauncherConfig {
@@ -264,6 +270,7 @@ impl Default for LauncherConfig {
             frame_generator: "xess".to_string(),
             reflex: "default".to_string(),
             motion_blur: "off".to_string(),
+            prompts_style: default_prompts_style(),
             lighting_v2_migrated: true,
             aura_xess_migrated: true,
             gtx1660s_v20_migrated: true,
