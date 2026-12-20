@@ -7,23 +7,41 @@ use serde::Deserialize;
 use serde_json::{json, Value};
 use std::fs::{self, File};
 use std::io::Cursor;
+#[cfg(windows)]
 use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::Duration;
+#[cfg(windows)]
 use tao::dpi::LogicalSize;
+#[cfg(windows)]
 use tao::event::{Event, WindowEvent};
+#[cfg(windows)]
 use tao::event_loop::{ControlFlow, EventLoopBuilder, EventLoopProxy};
+#[cfg(windows)]
 use tao::window::{Icon, WindowBuilder};
+#[cfg(windows)]
 use winreg::enums::HKEY_CURRENT_USER;
+#[cfg(windows)]
 use winreg::RegKey;
+#[cfg(windows)]
 use wry::http::Response;
+#[cfg(windows)]
 use wry::{WebContext, WebViewBuilder};
 
+#[cfg(windows)]
 const CREATE_NO_WINDOW: u32 = 0x08000000;
 
+#[cfg(not(windows))]
+pub fn run() {
+    eprintln!("GTA6Launcher_Setup is Windows-only; run GTA6Launcher directly on Linux.");
+}
+
+#[cfg(windows)]
+mod win_setup {
+use super::*;
 const INSTALLER_HTML: &[u8] = include_bytes!("../../ui/installer.html");
 const HERO_JPG: &[u8] = include_bytes!("../../assets/hero.jpg");
 const ICON_PNG: &[u8] = include_bytes!("../../assets/icon.png");
@@ -172,7 +190,7 @@ fn emit_js(proxy: &EventLoopProxy<UserEvent>, fn_name: &str, payload: Value) {
     let _ = proxy.send_event(UserEvent::EvalJs(format!("window.{fn_name} && window.{fn_name}({payload});")));
 }
 
-fn main() {
+pub fn run() {
     let event_loop = EventLoopBuilder::<UserEvent>::with_user_event().build();
     let proxy = event_loop.create_proxy();
     let installed_exe: Arc<Mutex<Option<PathBuf>>> = Arc::new(Mutex::new(None));
@@ -376,4 +394,10 @@ fn main() {
             _ => {}
         }
     });
+}
+}
+
+#[cfg(windows)]
+fn main() {
+    win_setup::run();
 }

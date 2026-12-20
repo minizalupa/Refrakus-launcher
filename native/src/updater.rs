@@ -185,7 +185,10 @@ pub fn check_github_updates(repo_opt: Option<&str>) -> UpdateCheckResult {
         let updated = extract_tag_text(entry, "updated");
         let date = updated.chars().take(10).collect::<String>();
         let notes = strip_html(&extract_tag_text(entry, "content"));
+        #[cfg(windows)]
         let asset_name = "GTA6Launcher_Setup.exe".to_string();
+        #[cfg(not(windows))]
+        let asset_name = "GTA6Launcher-linux-x86_64".to_string();
         let dl_url = format!("https://github.com/{repo}/releases/download/{tag}/{asset_name}");
 
         releases.push(ReleaseItem {
@@ -237,7 +240,11 @@ where
 {
     let tmp_dir = std::env::temp_dir().join("GTA6Launcher_Update");
     fs::create_dir_all(&tmp_dir).map_err(|e| e.to_string())?;
-    let target = tmp_dir.join(if asset_name.is_empty() { "GTA6Launcher_Setup.exe" } else { asset_name });
+    #[cfg(windows)]
+    let default_name = "GTA6Launcher_Setup.exe";
+    #[cfg(not(windows))]
+    let default_name = "GTA6Launcher-linux-x86_64";
+    let target = tmp_dir.join(if asset_name.is_empty() { default_name } else { asset_name });
 
     let resp = ureq::get(download_url)
         .set("User-Agent", "GTA6-Launcher")
@@ -273,9 +280,39 @@ where
     drop(file);
     on_progress(100);
 
-    Command::new(&target)
-        .spawn()
-        .map_err(|e| format!("Failed to start installer: {e}"))?;
+    #[cfg(windows)]
+    {
+        Command::new(&target)
+            .spawn()
+            .map_err(|e| format!("Failed to start installer: {e}"))?;
+    }
+    #[cfg(not(windows))]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        if let Ok(meta) = fs::metadata(&target) {
+            let mut perms = meta.permissions();
+            perms.set_mode(0o755);
+            let _ = fs::set_permissions(&target, perms);
+        }
+        if let Ok(cur_exe) = std::env::current_exe() {
+            let bak = cur_exe.with_extension("bak");
+            let _ = fs::remove_file(&bak);
+            if fs::rename(&cur_exe, &bak).is_ok() {
+                if fs::copy(&target, &cur_exe).is_ok() {
+                    if let Ok(meta) = fs::metadata(&cur_exe) {
+                        let mut perms = meta.permissions();
+                        perms.set_mode(0o755);
+                        let _ = fs::set_permissions(&cur_exe, perms);
+                    }
+                    let _ = Command::new(&cur_exe).spawn();
+                    return Ok(());
+                }
+            }
+        }
+        Command::new(&target)
+            .spawn()
+            .map_err(|e| format!("Failed to start updated launcher: {e}"))?;
+    }
     Ok(())
 }
 

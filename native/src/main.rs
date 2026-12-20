@@ -1,4 +1,4 @@
-#![windows_subsystem = "windows"]
+#![cfg_attr(windows, windows_subsystem = "windows")]
 
 mod common;
 mod config;
@@ -11,6 +11,7 @@ use rpc::DiscordRpcManager;
 use serde::Deserialize;
 use serde_json::{json, Value};
 use std::fs::{self, File};
+#[cfg(windows)]
 use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
@@ -25,107 +26,117 @@ use updater::{check_github_updates, download_and_launch_setup, download_larp_run
 use wry::http::Response;
 use wry::{WebContext, WebViewBuilder};
 
-const CREATE_NO_WINDOW: u32 = 0x08000000;
-const ABOVE_NORMAL_PRIORITY_CLASS: u32 = 0x0000_8000;
-const PROCESS_SET_INFORMATION: u32 = 0x0200;
-const IMAGE_ICON: u32 = 1;
-const LR_LOADFROMFILE: u32 = 0x0010;
-const LR_DEFAULTSIZE: u32 = 0x0040;
-const WM_SETICON: u32 = 0x0080;
+#[cfg(windows)]
+mod win_brand {
+    use super::*;
+    pub const CREATE_NO_WINDOW: u32 = 0x08000000;
+    const ABOVE_NORMAL_PRIORITY_CLASS: u32 = 0x0000_8000;
+    const PROCESS_SET_INFORMATION: u32 = 0x0200;
+    const IMAGE_ICON: u32 = 1;
+    const LR_LOADFROMFILE: u32 = 0x0010;
+    const LR_DEFAULTSIZE: u32 = 0x0040;
+    const WM_SETICON: u32 = 0x0080;
 
-#[link(name = "user32")]
-extern "system" {
-    fn EnumWindows(cb: unsafe extern "system" fn(isize, isize) -> i32, lparam: isize) -> i32;
-    fn GetWindowThreadProcessId(hwnd: isize, pid: *mut u32) -> u32;
-    fn IsWindow(hwnd: isize) -> i32;
-    fn IsWindowVisible(hwnd: isize) -> i32;
-    fn GetWindowTextW(hwnd: isize, text: *mut u16, max_count: i32) -> i32;
-    fn SetWindowTextW(hwnd: isize, text: *const u16) -> i32;
-    fn LoadImageW(hinst: isize, name: *const u16, kind: u32, cx: i32, cy: i32, flags: u32) -> isize;
-    fn SendMessageW(hwnd: isize, msg: u32, wparam: usize, lparam: isize) -> isize;
-}
-
-#[link(name = "kernel32")]
-extern "system" {
-    fn OpenProcess(access: u32, inherit: i32, pid: u32) -> isize;
-    fn SetPriorityClass(handle: isize, class: u32) -> i32;
-    fn CloseHandle(handle: isize) -> i32;
-}
-
-struct BrandCtx {
-    pid: u32,
-    hwnd: isize,
-    title: Vec<u16>,
-    icon_big: isize,
-    icon_small: isize,
-    applied: bool,
-}
-
-unsafe extern "system" fn brand_enum_cb(hwnd: isize, lparam: isize) -> i32 {
-    let ctx = &mut *(lparam as *mut BrandCtx);
-    let mut wpid: u32 = 0;
-    GetWindowThreadProcessId(hwnd, &mut wpid);
-    if wpid == ctx.pid && IsWindowVisible(hwnd) != 0 {
-        ctx.hwnd = hwnd;
-        SetWindowTextW(hwnd, ctx.title.as_ptr());
-        if ctx.icon_big != 0 {
-            SendMessageW(hwnd, WM_SETICON, 1, ctx.icon_big);
-        }
-        if ctx.icon_small != 0 {
-            SendMessageW(hwnd, WM_SETICON, 0, ctx.icon_small);
-        }
-        ctx.applied = true;
+    #[link(name = "user32")]
+    extern "system" {
+        fn EnumWindows(cb: unsafe extern "system" fn(isize, isize) -> i32, lparam: isize) -> i32;
+        fn GetWindowThreadProcessId(hwnd: isize, pid: *mut u32) -> u32;
+        fn IsWindow(hwnd: isize) -> i32;
+        fn IsWindowVisible(hwnd: isize) -> i32;
+        fn GetWindowTextW(hwnd: isize, text: *mut u16, max_count: i32) -> i32;
+        fn SetWindowTextW(hwnd: isize, text: *const u16) -> i32;
+        fn LoadImageW(hinst: isize, name: *const u16, kind: u32, cx: i32, cy: i32, flags: u32) -> isize;
+        fn SendMessageW(hwnd: isize, msg: u32, wparam: usize, lparam: isize) -> isize;
     }
-    1
-}
 
-fn spawn_window_branding(pid: u32, icon_path: PathBuf) {
-    thread::spawn(move || {
-        unsafe {
-            let h = OpenProcess(PROCESS_SET_INFORMATION, 0, pid);
-            if h != 0 {
-                SetPriorityClass(h, ABOVE_NORMAL_PRIORITY_CLASS);
-                CloseHandle(h);
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn OpenProcess(access: u32, inherit: i32, pid: u32) -> isize;
+        fn SetPriorityClass(handle: isize, class: u32) -> i32;
+        fn CloseHandle(handle: isize) -> i32;
+    }
+
+    struct BrandCtx {
+        pid: u32,
+        hwnd: isize,
+        title: Vec<u16>,
+        icon_big: isize,
+        icon_small: isize,
+        applied: bool,
+    }
+
+    unsafe extern "system" fn brand_enum_cb(hwnd: isize, lparam: isize) -> i32 {
+        let ctx = &mut *(lparam as *mut BrandCtx);
+        let mut wpid: u32 = 0;
+        GetWindowThreadProcessId(hwnd, &mut wpid);
+        if wpid == ctx.pid && IsWindowVisible(hwnd) != 0 {
+            ctx.hwnd = hwnd;
+            SetWindowTextW(hwnd, ctx.title.as_ptr());
+            if ctx.icon_big != 0 {
+                SendMessageW(hwnd, WM_SETICON, 1, ctx.icon_big);
             }
+            if ctx.icon_small != 0 {
+                SendMessageW(hwnd, WM_SETICON, 0, ctx.icon_small);
+            }
+            ctx.applied = true;
         }
-        let icon_w: Vec<u16> = icon_path.to_string_lossy().encode_utf16().chain(std::iter::once(0)).collect();
-        let (icon_big, icon_small) = unsafe {
-            (
-                LoadImageW(0, icon_w.as_ptr(), IMAGE_ICON, 0, 0, LR_LOADFROMFILE | LR_DEFAULTSIZE),
-                LoadImageW(0, icon_w.as_ptr(), IMAGE_ICON, 16, 16, LR_LOADFROMFILE),
-            )
-        };
-        let mut ctx = BrandCtx {
-            pid,
-            hwnd: 0,
-            title: "Grand Theft Auto VI\0".encode_utf16().collect(),
-            icon_big,
-            icon_small,
-            applied: false,
-        };
-        for _ in 0..180 {
-            thread::sleep(Duration::from_millis(500));
+        1
+    }
+
+    pub fn spawn_window_branding(pid: u32, icon_path: PathBuf) {
+        thread::spawn(move || {
             unsafe {
-                EnumWindows(brand_enum_cb, (&mut ctx as *mut BrandCtx) as isize);
+                let h = OpenProcess(PROCESS_SET_INFORMATION, 0, pid);
+                if h != 0 {
+                    SetPriorityClass(h, ABOVE_NORMAL_PRIORITY_CLASS);
+                    CloseHandle(h);
+                }
             }
-            if ctx.applied && ctx.hwnd != 0 {
-                let target_slice = &ctx.title[..ctx.title.len() - 1];
-                let mut buf = [0u16; 128];
-                while unsafe { IsWindow(ctx.hwnd) != 0 } {
-                    thread::sleep(Duration::from_millis(50));
-                    unsafe {
-                        let len = GetWindowTextW(ctx.hwnd, buf.as_mut_ptr(), buf.len() as i32);
-                        let n = (len.max(0) as usize).min(buf.len());
-                        if &buf[..n] != target_slice {
-                            SetWindowTextW(ctx.hwnd, ctx.title.as_ptr());
+            let icon_w: Vec<u16> = icon_path.to_string_lossy().encode_utf16().chain(std::iter::once(0)).collect();
+            let (icon_big, icon_small) = unsafe {
+                (
+                    LoadImageW(0, icon_w.as_ptr(), IMAGE_ICON, 0, 0, LR_LOADFROMFILE | LR_DEFAULTSIZE),
+                    LoadImageW(0, icon_w.as_ptr(), IMAGE_ICON, 16, 16, LR_LOADFROMFILE),
+                )
+            };
+            let mut ctx = BrandCtx {
+                pid,
+                hwnd: 0,
+                title: "Grand Theft Auto VI\0".encode_utf16().collect(),
+                icon_big,
+                icon_small,
+                applied: false,
+            };
+            for _ in 0..180 {
+                thread::sleep(Duration::from_millis(500));
+                unsafe {
+                    EnumWindows(brand_enum_cb, (&mut ctx as *mut BrandCtx) as isize);
+                }
+                if ctx.applied && ctx.hwnd != 0 {
+                    let target_slice = &ctx.title[..ctx.title.len() - 1];
+                    let mut buf = [0u16; 128];
+                    while unsafe { IsWindow(ctx.hwnd) != 0 } {
+                        thread::sleep(Duration::from_millis(50));
+                        unsafe {
+                            let len = GetWindowTextW(ctx.hwnd, buf.as_mut_ptr(), buf.len() as i32);
+                            let n = (len.max(0) as usize).min(buf.len());
+                            if &buf[..n] != target_slice {
+                                SetWindowTextW(ctx.hwnd, ctx.title.as_ptr());
+                            }
                         }
                     }
+                    break;
                 }
-                break;
             }
-        }
-    });
+        });
+    }
 }
+
+#[cfg(windows)]
+use win_brand::{spawn_window_branding, CREATE_NO_WINDOW};
+
+#[cfg(not(windows))]
+fn spawn_window_branding(_pid: u32, _icon_path: PathBuf) {}
 
 const INDEX_HTML: &[u8] = include_bytes!("../../ui/index.html");
 const SPLASH_HTML: &[u8] = include_bytes!("../../ui/splash.html");
@@ -286,8 +297,13 @@ fn handle_ipc(state: Arc<AppState>, proxy: EventLoopProxy<UserEvent>, msg: IpcMe
             "save_settings" => {
                 if let Some(v) = msg.args.first() {
                     if let Ok(mut new_cfg) = serde_json::from_value::<LauncherConfig>(v.clone()) {
-                        // Preserve tracked playtime from Rust state
-                        let saved_time = state.cfg.lock().unwrap().play_time_seconds;
+                        // Preserve tracked playtime from Rust state + persistent playtime.txt
+                        let saved_time = state
+                            .cfg
+                            .lock()
+                            .unwrap()
+                            .play_time_seconds
+                            .max(config::load_persistent_playtime());
                         new_cfg.play_time_seconds = saved_time;
                         save_config(&new_cfg);
                         sync_larp_files(&new_cfg);
@@ -380,7 +396,12 @@ fn handle_ipc(state: Arc<AppState>, proxy: EventLoopProxy<UserEvent>, msg: IpcMe
             "launch_game" => {
                 if let Some(v) = msg.args.first() {
                     if let Ok(mut new_cfg) = serde_json::from_value::<LauncherConfig>(v.clone()) {
-                        let saved_time = state.cfg.lock().unwrap().play_time_seconds;
+                        let saved_time = state
+                            .cfg
+                            .lock()
+                            .unwrap()
+                            .play_time_seconds
+                            .max(config::load_persistent_playtime());
                         new_cfg.play_time_seconds = saved_time;
                         save_config(&new_cfg);
                         *state.cfg.lock().unwrap() = new_cfg;
@@ -399,22 +420,78 @@ fn handle_ipc(state: Arc<AppState>, proxy: EventLoopProxy<UserEvent>, msg: IpcMe
                         sync_larp_files(&cfg);
                         let larp_dir = PathBuf::from(&cfg.larp_dir);
                         let bin_dir = larp_dir.join("bin");
-                        let larp_exe = bin_dir.join("larp.exe");
+                        #[cfg(windows)]
+                        let larp_exe = {
+                            let custom = bin_dir.join("refrakus.exe");
+                            if custom.is_file() { custom } else { bin_dir.join("larp.exe") }
+                        };
+                        #[cfg(not(windows))]
+                        let larp_exe = {
+                            let native = bin_dir.join("refrakus");
+                            let custom = bin_dir.join("refrakus.exe");
+                            let legacy = bin_dir.join("larp");
+                            if native.is_file() {
+                                native
+                            } else if custom.is_file() {
+                                custom
+                            } else if legacy.is_file() {
+                                legacy
+                            } else {
+                                bin_dir.join("larp.exe")
+                            }
+                        };
                         let game_exe = PathBuf::from(&cfg.game_dir).join("game_scarlett_master.exe");
                         let cache_dir = larp_dir.join("cache");
                         let data_dir = larp_dir.join("data");
                         let logs_dir = larp_dir.join("logs");
+                        let mods_dir = larp_dir.join("mods");
                         let _ = fs::create_dir_all(&cache_dir);
                         let _ = fs::create_dir_all(&data_dir);
                         let _ = fs::create_dir_all(&logs_dir);
+                        let _ = fs::create_dir_all(&mods_dir);
 
                         let log_path = logs_dir.join("play.log");
                         let log_out = File::create(&log_path);
                         let log_err = log_out.as_ref().ok().and_then(|f| f.try_clone().ok());
 
-                        let mut cmd = Command::new(&larp_exe);
-                        cmd.current_dir(&larp_dir);
-                        cmd.creation_flags(CREATE_NO_WINDOW);
+                        #[cfg(windows)]
+                        let mut cmd = {
+                            let mut c = Command::new(&larp_exe);
+                            c.current_dir(&bin_dir);
+                            c.creation_flags(CREATE_NO_WINDOW);
+                            c
+                        };
+
+                        #[cfg(not(windows))]
+                        let mut cmd = {
+                            if matches!(larp_exe.file_name().and_then(|n| n.to_str()), Some("refrakus" | "larp")) {
+                                let mut c = Command::new(&larp_exe);
+                                c.current_dir(&bin_dir);
+                                c
+                            } else {
+                                let has_bin = |name: &str| {
+                                    std::env::var_os("PATH")
+                                        .map(|p| std::env::split_paths(&p).any(|d| d.join(name).is_file()))
+                                        .unwrap_or(false)
+                                };
+                                let runner = if has_bin("umu-run") {
+                                    "umu-run"
+                                } else if has_bin("proton") {
+                                    "proton"
+                                } else {
+                                    "wine"
+                                };
+                                let mut c = Command::new(runner);
+                                if runner == "proton" {
+                                    c.arg("run");
+                                }
+                                c.arg(&larp_exe);
+                                c.current_dir(&bin_dir);
+                                c.env("PROTON_ENABLE_NVAPI", "1");
+                                c.env("DXVK_ENABLE_NVAPI", "1");
+                                c
+                            }
+                        };
 
                         // Remove any inherited LARP_* env vars
                         for (k, _) in std::env::vars() {
@@ -429,13 +506,14 @@ fn handle_ipc(state: Arc<AppState>, proxy: EventLoopProxy<UserEvent>, msg: IpcMe
                         cmd.env("LARP_GAME_DIR", &cfg.game_dir);
                         cmd.env("LARP_CACHE_DIR", &cache_dir);
                         cmd.env("LARP_DATA_DIR", &data_dir);
+                        cmd.env("LARP_MODS_DIR", &mods_dir);
                         cmd.env("LARP_DLSS_PATH", bin_dir.join("dlss"));
                         cmd.env("LARP_FSR_PATH", bin_dir.join("fsr"));
                         cmd.env("LARP_XESS_PATH", bin_dir.join("xess"));
                         cmd.env("LARP_STREAMLINE_DIR", bin_dir.join("streamline"));
                         cmd.env("LARP_SHADER_REPLACE", &sr_dir);
                         cmd.env("LARP_DS_TRIGGERS", "1");
-                        cmd.env("LARP_PROMPTS", "auto");
+                        cmd.env("LARP_PROMPTS", "keys");
                         cmd.env("LARP_TRAINER", "1");
                         cmd.env("LARP_PIPELINE_WAIT_MS", cfg.pipeline_wait_ms.to_string());
                         cmd.env("LARP_HIGHLIGHT_COMPRESS", format!("{:.2}", cfg.highlight_compress));
@@ -449,14 +527,12 @@ fn handle_ipc(state: Arc<AppState>, proxy: EventLoopProxy<UserEvent>, msg: IpcMe
                         let _ = fs::write(&icon_file, ICON_ICO);
                         cmd.env("LARP_WINDOW_ICON", &icon_file);
 
-                        // NOTE: All F10 [picture] options (resolution, frame_rate, upscaler, upscaler_mode,
-                        // frame_generation, frame_generator, reflex, texture_detail, language, motion_blur)
-                        // are written to data\7952987A\settings.ini instead of LARP_* env vars,
-                        // so every single parameter stays 100% unlocked and editable live in F10!
+                        // NOTE: All F10 [picture] options are written to data\7952987A\settings.ini
+                        // instead of LARP_* env vars, so every parameter stays unlocked and editable live in F10!
                         let lang_val = if cfg.language == "ru" { "ru" } else { "en" };
                         cmd.env("LARP_MENU_LANG", lang_val);
 
-                        // NVIDIA Larp Edition v1.1.0 core optimizations (CPU, threads, Soft-RT + interior ambient)
+                        // NVIDIA Larp Edition v1.1.2 core optimizations (Darner lighting + PR 55 + sky/chroma/voxels)
                         cmd.env("LARP_ALLOW_NO_RT", "1");
                         cmd.env("LARP_SSE4A_PATCH", "1");
                         cmd.env("LARP_CLZERO_PATCH", "1");
@@ -467,7 +543,7 @@ fn handle_ipc(state: Arc<AppState>, proxy: EventLoopProxy<UserEvent>, msg: IpcMe
                         cmd.env("LARP_AUDIO_DECODE_THREAD", "1");
                         cmd.env("LARP_TITLE_WATCHDOG", "0");
                         cmd.env("LARP_KEEP_WORLD_LOAD", "1");
-                        cmd.env("LARP_SHARPENING", "0.75");
+                        cmd.env("LARP_SHARPENING", "0.45");
                         cmd.env("LARP_STREAM_KEEP_SMALL", "128");
                         cmd.env("LARP_PIPELINE_WORKERS", "8");
                         cmd.env("LARP_COMPILE_RAM_LOW_MB", "1024");
@@ -479,13 +555,20 @@ fn handle_ipc(state: Arc<AppState>, proxy: EventLoopProxy<UserEvent>, msg: IpcMe
 
                         if cfg.rt_no_rayquery {
                             cmd.env("LARP_SOFT_RT", "1");
+                            cmd.env("LARP_SOFT_RT_PRIMARY_GATHER_NEUTRAL", "1");
                             cmd.env("LARP_SOFT_RT_MISS", "1");
                             let amb = cfg.ambient_strength.clamp(0.0, 1.5);
                             if amb > 0.01 {
-                                cmd.env("LARP_RDNA1_AMBIENT", format!("{amb:.2}"));
-                                cmd.env("LARP_RDNA1_AMBIENT_SHADE", "0.85,0.35");
-                                cmd.env("LARP_RDNA1_AMBIENT_REFLECT", "1.0");
+                                cmd.env("LARP_AMBIENT", format!("{amb:.2}"));
+                                cmd.env("LARP_AMBIENT_AIR", "1");
+                                cmd.env("LARP_AMBIENT_ALPHA", "1");
+                                cmd.env("LARP_MIRROR_AMBIENT", "1");
+                                cmd.env("LARP_AMBIENT_SPECULAR", "1");
+                                cmd.env("LARP_AMBIENT_SPECULAR_FILL", "1");
+                                cmd.env("LARP_AMBIENT_SKY", "0.8");
+                                cmd.env("LARP_AMBIENT_CHROMA_SCRUB", "1");
                             }
+                            cmd.env("LARP_SOFT_RT_VOXELS", "1");
                             if cfg.dyn_lod_enabled {
                                 cmd.env("LARP_DYN_LOD", "15,19,0.6,0.8");
                             }
@@ -746,7 +829,10 @@ fn handle_ipc(state: Arc<AppState>, proxy: EventLoopProxy<UserEvent>, msg: IpcMe
                     _ => PathBuf::from(&cfg.larp_dir),
                 };
                 if target.exists() {
+                    #[cfg(windows)]
                     let _ = Command::new("explorer.exe").arg(&target).spawn();
+                    #[cfg(not(windows))]
+                    let _ = Command::new("xdg-open").arg(&target).spawn();
                     json!({ "ok": true })
                 } else {
                     json!({ "ok": false, "error": format!("Folder not found: {}", target.display()) })

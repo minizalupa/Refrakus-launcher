@@ -6,8 +6,8 @@ $src = 'C:\GTA6_Emu\larp-runtime\x\Larp'
 $stage = Join-Path $root 'build\runtime_stage'
 $outZip = Join-Path $root 'dist\LarpRuntime_NVIDIA.zip'
 
-if (-not (Test-Path (Join-Path $src 'bin\larp.exe'))) {
-    throw "Patched larp.exe not found at $src\bin\larp.exe"
+if (-not (Test-Path (Join-Path $src 'bin\refrakus.exe'))) {
+    throw "Patched refrakus.exe not found at $src\bin\refrakus.exe"
 }
 
 if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
@@ -15,13 +15,13 @@ New-Item -ItemType Directory -Force (Join-Path $stage 'bin') | Out-Null
 New-Item -ItemType Directory -Force (Join-Path $root 'dist') | Out-Null
 
 # Clean runtime files only
-$binFiles = @('larp.exe', 'icon.ico', 'SDL3.dll', 'bindings.ini', 'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll')
+$binFiles = @('refrakus.exe', 'icon.ico', 'SDL3.dll', 'SDL3-LICENSE.txt', 'LICENSE', 'bindings.ini', 'ViceHook.dll', 'vise_core.dll', 'xinput1_4.dll', 'vise-bundle.json', 'vise.ini', '.vise-install-manifest.json', 'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll')
 foreach ($f in $binFiles) {
     $p = Join-Path $src "bin\$f"
     if (Test-Path $p) { Copy-Item $p (Join-Path $stage "bin\$f") -Force }
 }
 
-$binDirs = @('D3D12', 'dlss', 'dlss-int8', 'fsr', 'mfg', 'streamline', 'xess', 'shader-replace')
+$binDirs = @('D3D12', 'dlss', 'dlss-int8', 'fsr', 'licenses', 'mfg', 'plugins', 'profiles', 'scripts', 'streamline', 'tools', 'xess', 'shader-replace')
 foreach ($d in $binDirs) {
     $p = Join-Path $src "bin\$d"
     if (Test-Path $p) { Copy-Item $p (Join-Path $stage "bin\$d") -Recurse -Force }

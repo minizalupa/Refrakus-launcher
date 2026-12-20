@@ -811,6 +811,47 @@
   body.game-running .quick-card {
     backdrop-filter: none !important;
   }
+  .confirm-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 9990;
+    background: rgba(8, 5, 18, 0.78);
+    backdrop-filter: blur(8px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .confirm-backdrop.show {
+    display: flex;
+  }
+  .confirm-card {
+    width: 100%;
+    max-width: 440px;
+    background: linear-gradient(160deg, rgba(24, 15, 44, 0.98), rgba(14, 9, 26, 0.98));
+    border: 1px solid rgba(255, 77, 148, 0.48);
+    border-radius: 16px;
+    padding: 22px 24px;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65), 0 0 28px rgba(255, 77, 148, 0.18);
+  }
+  .confirm-title {
+    font-size: 17px;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 8px;
+  }
+  .confirm-desc {
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--muted);
+    margin-bottom: 18px;
+  }
+  .confirm-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+  }
 </style>
 </head>
 <body>
@@ -822,12 +863,12 @@
       <div class="titlebar-left pywebview-drag-region">
         <img src="../assets/icon.png" class="brand-icon" alt="VI" />
         <span class="brand-name">Grand Theft Auto VI Launcher</span>
-        <span class="ver-pill" id="versionPill">v1.0.20</span>
+        <span class="ver-pill" id="versionPill">v1.0.21</span>
         <span class="ver-pill-rt" id="runtimeVerPill">Larp: —</span>
       </div>
       <div class="win-controls">
         <button class="win-btn" onclick="pywebview.api.minimize_window()" title="Minimize">—</button>
-        <button class="win-btn close" onclick="pywebview.api.close_window()" title="Close">✕</button>
+        <button class="win-btn close" onclick="closeLauncherWindow()" title="Close">✕</button>
       </div>
     </div>
 
@@ -1293,6 +1334,18 @@ Click "Check for Updates" to check for a newer version.</div>
     </div>
   </div>
 
+  <div class="confirm-backdrop" id="confirmModal">
+    <div class="confirm-card">
+      <div class="confirm-title" id="confirmTitle">Unsaved Changes</div>
+      <div class="confirm-desc" id="confirmDesc">Save changes before leaving?</div>
+      <div class="confirm-actions">
+        <button class="btn-sec" id="modalBtnCancel" style="padding:9px 16px;">Stay</button>
+        <button class="btn-sec" id="modalBtnDanger" style="padding:9px 16px; border-color:rgba(255,71,105,0.6); color:#ff8aa0;">Discard</button>
+        <button class="btn-play" id="modalBtnPrimary" style="padding:9px 18px; font-size:13px;">Save</button>
+      </div>
+    </div>
+  </div>
+
   <div class="toast" id="toast"></div>
 
 <script>
@@ -1416,6 +1469,16 @@ Click "Check for Updates" to check for a newer version.</div>
       ubUpdate: "Update Now",
       ubDetails: "Details",
       playtimeLabel: "Time Played",
+      unsavedTitle: "Unsaved Changes",
+      unsavedDesc: "You modified settings on this tab without saving. Save your changes before switching tabs?",
+      unsavedSave: "Save & Leave",
+      unsavedDiscard: "Discard Changes",
+      unsavedStay: "Stay",
+      dlGuardTitle: "Download in Progress",
+      dlGuardDesc: "A download or installation is currently running. Leave this tab (it continues in the background) or stay here?",
+      dlGuardLeave: "Leave Tab",
+      dlGuardStay: "Stay Here",
+      toastDiscarded: "Unsaved changes discarded",
       fmtPlaytime: (sec) => {
         const s = Math.max(0, Math.floor(sec || 0));
         const h = Math.floor(s / 3600);
@@ -1544,6 +1607,16 @@ Click "Check for Updates" to check for a newer version.</div>
       ubUpdate: "Обновить",
       ubDetails: "Подробнее",
       playtimeLabel: "В игре",
+      unsavedTitle: "Несохранённые изменения",
+      unsavedDesc: "Вы изменили настройки на этой вкладке, но не сохранили их. Сохранить изменения перед переходом?",
+      unsavedSave: "Сохранить",
+      unsavedDiscard: "Отменить изменения",
+      unsavedStay: "Остаться",
+      dlGuardTitle: "Идёт скачивание",
+      dlGuardDesc: "Сейчас идёт загрузка или установка. Перейти на другую вкладку (загрузка продолжится в фоне) или остаться?",
+      dlGuardLeave: "Перейти",
+      dlGuardStay: "Остаться",
+      toastDiscarded: "Изменения отменены",
       fmtPlaytime: (sec) => {
         const s = Math.max(0, Math.floor(sec || 0));
         const h = Math.floor(s / 3600);
@@ -1566,6 +1639,75 @@ Click "Check for Updates" to check for a newer version.</div>
   let updateBannerDismissed = false;
   let activeTabId = "home";
   let currentPlayTimeSec = 0;
+  let savedConfigSnapshot = "";
+  let isDownloading = false;
+
+  function normalizeCfgForDiff(c) {
+    if (!c) return "";
+    const copy = Object.assign({}, c);
+    delete copy.play_time_seconds;
+    const keys = Object.keys(copy).sort();
+    const out = {};
+    for (const k of keys) out[k] = copy[k];
+    return JSON.stringify(out);
+  }
+
+  function hasUnsavedChanges() {
+    if (!state || !savedConfigSnapshot) return false;
+    if (activeTabId !== "graphics" && activeTabId !== "paths") return false;
+    return normalizeCfgForDiff(collectConfig()) !== savedConfigSnapshot;
+  }
+
+  function openConfirmModal(opts) {
+    const backdrop = document.getElementById("confirmModal");
+    const titleEl = document.getElementById("confirmTitle");
+    const descEl = document.getElementById("confirmDesc");
+    const btnPrimary = document.getElementById("modalBtnPrimary");
+    const btnDanger = document.getElementById("modalBtnDanger");
+    const btnCancel = document.getElementById("modalBtnCancel");
+    if (!backdrop) return;
+    titleEl.textContent = opts.title || "";
+    descEl.textContent = opts.desc || "";
+    btnPrimary.textContent = opts.primaryText || "OK";
+    btnCancel.textContent = opts.cancelText || "Cancel";
+    if (opts.dangerText) {
+      btnDanger.style.display = "inline-block";
+      btnDanger.textContent = opts.dangerText;
+    } else {
+      btnDanger.style.display = "none";
+    }
+    const close = () => backdrop.classList.remove("show");
+    btnPrimary.onclick = async () => { close(); if (opts.onPrimary) await opts.onPrimary(); };
+    btnDanger.onclick = async () => { close(); if (opts.onDanger) await opts.onDanger(); };
+    btnCancel.onclick = () => { close(); if (opts.onCancel) opts.onCancel(); };
+    backdrop.classList.add("show");
+  }
+
+  function closeLauncherWindow() {
+    if (hasUnsavedChanges()) {
+      openConfirmModal({
+        title: t("unsavedTitle"),
+        desc: t("unsavedDesc"),
+        primaryText: t("unsavedSave"),
+        dangerText: t("unsavedDiscard"),
+        cancelText: t("unsavedStay"),
+        onPrimary: async () => { await saveAll(); pywebview.api.close_window(); },
+        onDanger: () => { pywebview.api.close_window(); },
+      });
+      return;
+    }
+    if (isDownloading) {
+      openConfirmModal({
+        title: t("dlGuardTitle"),
+        desc: t("dlGuardDesc"),
+        primaryText: t("dlGuardLeave"),
+        cancelText: t("dlGuardStay"),
+        onPrimary: () => { pywebview.api.close_window(); },
+      });
+      return;
+    }
+    pywebview.api.close_window();
+  }
 
   function renderPlayTime(sec) {
     currentPlayTimeSec = Math.max(0, Number(sec || 0));
@@ -1634,7 +1776,7 @@ Click "Check for Updates" to check for a newer version.</div>
     window._toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
   }
 
-  function switchTab(id, btn) {
+  function performSwitchTab(id, btn) {
     activeTabId = id;
     document.querySelectorAll(".tab").forEach(el => el.classList.remove("active"));
     document.querySelectorAll(".nav-btn").forEach(el => el.classList.remove("active"));
@@ -1648,6 +1790,40 @@ Click "Check for Updates" to check for a newer version.</div>
         banner.classList.remove("show");
       }
     }
+  }
+
+  function switchTab(id, btn, force = false) {
+    if (id === activeTabId) return;
+    if (!force && hasUnsavedChanges()) {
+      openConfirmModal({
+        title: t("unsavedTitle"),
+        desc: t("unsavedDesc"),
+        primaryText: t("unsavedSave"),
+        dangerText: t("unsavedDiscard"),
+        cancelText: t("unsavedStay"),
+        onPrimary: async () => {
+          await saveAll();
+          performSwitchTab(id, btn);
+        },
+        onDanger: () => {
+          if (state) renderState(state);
+          showToast(t("toastDiscarded"));
+          performSwitchTab(id, btn);
+        },
+      });
+      return;
+    }
+    if (!force && isDownloading) {
+      openConfirmModal({
+        title: t("dlGuardTitle"),
+        desc: t("dlGuardDesc"),
+        primaryText: t("dlGuardLeave"),
+        cancelText: t("dlGuardStay"),
+        onPrimary: () => performSwitchTab(id, btn),
+      });
+      return;
+    }
+    performSwitchTab(id, btn);
   }
 
   function renderDynamicTexts(s) {
@@ -1723,6 +1899,7 @@ Click "Check for Updates" to check for a newer version.</div>
     document.getElementById("cfgGameDir").value = c.game_dir || "";
 
     applyTranslations();
+    savedConfigSnapshot = normalizeCfgForDiff(collectConfig());
   }
 
   function updateRunningUI(running, pathsOk = true) {
@@ -2068,11 +2245,16 @@ Click "Check for Updates" to check for a newer version.</div>
     const bar = document.getElementById("updProgressBar");
     wrap.style.display = "block";
     bar.style.width = "5%";
-    const res = await pywebview.api.install_update(tag);
-    if (!res.ok) {
-      showToast(res.error || "Update failed");
-    } else {
-      showToast(res.message || "Installing update...");
+    isDownloading = true;
+    try {
+      const res = await pywebview.api.install_update(tag);
+      if (!res.ok) {
+        showToast(res.error || "Update failed");
+      } else {
+        showToast(res.message || "Installing update...");
+      }
+    } finally {
+      isDownloading = false;
     }
   }
 
@@ -2102,18 +2284,23 @@ Click "Check for Updates" to check for a newer version.</div>
     stText.style.display = "block";
     stText.textContent = "Starting download...";
 
-    const res = await pywebview.api.install_larp_runtime();
-    if (b1) b1.disabled = false;
-    if (b2) b2.disabled = false;
-    if (res.ok && res.state) {
-      renderState(res.state);
-      showToast(t("rtInstalledToast"));
-      stText.textContent = t("rtInstalledToast");
-      loadRuntimeVersion();
-    } else {
-      const err = res.error || "Download failed";
-      showToast(err);
-      stText.textContent = err;
+    isDownloading = true;
+    try {
+      const res = await pywebview.api.install_larp_runtime();
+      if (res.ok && res.state) {
+        renderState(res.state);
+        showToast(t("rtInstalledToast"));
+        stText.textContent = t("rtInstalledToast");
+        loadRuntimeVersion();
+      } else {
+        const err = res.error || "Download failed";
+        showToast(err);
+        stText.textContent = err;
+      }
+    } finally {
+      isDownloading = false;
+      if (b1) b1.disabled = false;
+      if (b2) b2.disabled = false;
     }
   }
 

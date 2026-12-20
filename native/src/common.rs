@@ -1,13 +1,25 @@
 pub const APP_NAME: &str = "GTA VI Launcher";
-pub const APP_VERSION: &str = "1.0.20";
+pub const APP_VERSION: &str = "1.0.21";
 pub const DEFAULT_GITHUB_REPO: &str = "minizalupa/gta6-launcher";
 pub const RUNTIME_ASSET_NAME: &str = "LarpRuntime_NVIDIA.zip";
 
 pub fn webview_data_dir() -> std::path::PathBuf {
-    let local = std::env::var("LOCALAPPDATA")
+    #[cfg(windows)]
+    let base = std::env::var("LOCALAPPDATA")
         .map(std::path::PathBuf::from)
         .unwrap_or_else(|_| std::env::temp_dir());
-    let dir = local.join("GTA6-Launcher").join("WebView2");
+    #[cfg(not(windows))]
+    let base = std::env::var("XDG_DATA_HOME")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|_| {
+            std::env::var("HOME")
+                .map(|h| std::path::PathBuf::from(h).join(".local").join("share"))
+                .unwrap_or_else(|_| std::env::temp_dir())
+        });
+    #[cfg(windows)]
+    let dir = base.join("GTA6-Launcher").join("WebView2");
+    #[cfg(not(windows))]
+    let dir = base.join("GTA6-Launcher").join("webview");
     let _ = std::fs::create_dir_all(&dir);
     dir
 }

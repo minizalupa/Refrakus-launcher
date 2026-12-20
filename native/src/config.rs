@@ -2,6 +2,7 @@ use serde::{Deserialize, Serialize};
 use std::env;
 use std::fs;
 use std::path::{Path, PathBuf};
+#[cfg(windows)]
 use windows::Win32::Graphics::Dxgi::{CreateDXGIFactory1, IDXGIFactory1, DXGI_ADAPTER_FLAG_SOFTWARE};
 
 use crate::common::DEFAULT_GITHUB_REPO;
@@ -15,31 +16,7 @@ pub struct GpuInfo {
     pub tier_label: String,
 }
 
-pub fn detect_primary_gpu() -> GpuInfo {
-    let mut best_name = String::from("Unknown GPU");
-    let mut best_vram: u64 = 0;
-
-    unsafe {
-        if let Ok(factory) = CreateDXGIFactory1::<IDXGIFactory1>() {
-            let mut idx = 0u32;
-            while let Ok(adapter) = factory.EnumAdapters1(idx) {
-                idx += 1;
-                if let Ok(desc) = adapter.GetDesc1() {
-                    if (desc.Flags & DXGI_ADAPTER_FLAG_SOFTWARE.0 as u32) != 0 {
-                        continue;
-                    }
-                    let vram = desc.DedicatedVideoMemory as u64;
-                    let len = desc.Description.iter().position(|&c| c == 0).unwrap_or(desc.Description.len());
-                    let name = String::from_utf16_lossy(&desc.Description[..len]).trim().to_string();
-                    if vram > best_vram || (best_vram == 0 && !name.is_empty()) {
-                        best_vram = vram;
-                        best_name = name;
-                    }
-                }
-            }
-        }
-    }
-
+fn classify_gpu(best_name: String, best_vram: u64) -> GpuInfo {
     let vram_mb = best_vram / (1024 * 1024);
     let low = best_name.to_ascii_lowercase();
     let is_nvidia = low.contains("nvidia") || low.contains("geforce") || low.contains("rtx") || low.contains("gtx");
@@ -69,8 +46,139 @@ pub fn detect_primary_gpu() -> GpuInfo {
     }
 }
 
+#[cfg(windows)]
+pub fn detect_primary_gpu() -> GpuInfo {
+    let mut best_name = String::from("Unknown GPU");
+    let mut best_vram: u64 = 0;
+
+    unsafe {
+        if let Ok(factory) = CreateDXGIFactory1::<IDXGIFactory1>() {
+            let mut idx = 0u32;
+            while let Ok(adapter) = factory.EnumAdapters1(idx) {
+                idx += 1;
+                if let Ok(desc) = adapter.GetDesc1() {
+                    if (desc.Flags & DXGI_ADAPTER_FLAG_SOFTWARE.0 as u32) != 0 {
+                        continue;
+                    }
+                    let vram = desc.DedicatedVideoMemory as u64;
+                    let len = desc.Description.iter().position(|&c| c == 0).unwrap_or(desc.Description.len());
+                    let name = String::from_utf16_lossy(&desc.Description[..len]).trim().to_string();
+                    if vram > best_vram || (best_vram == 0 && !name.is_empty()) {
+                        best_vram = vram;
+                        best_name = name;
+                    }
+                }
+            }
+        }
+    }
+
+    classify_gpu(best_name, best_vram)
+}
+
+#[cfg(not(windows))]
+pub fn detect_primary_gpu() -> GpuInfo {
+    let mut best_name = String::from("Unknown GPU");
+    let mut best_vram: u64 = 0;
+
+    if let Ok(out) = std::process::Command::new("nvidia-smi")
+        .args(["--query-gpu=name,memory.total", "--format=csv,noheader,nounits"])
+        .output()
+    {
+        if out.status.success() {
+            let text = String::from_utf8_lossy(&out.stdout);
+            for line in text.lines() {
+                let parts: Vec<&str> = line.split(',').map(|s| s.trim()).collect();
+                if parts.len() >= 2 {
+                    let mb = parts[1].parse::<u64>().unwrap_or(0);
+                    let bytes = mb * 1024 * 1024;
+                    if bytes > best_vram || best_vram == 0 {
+                        best_vram = bytes;
+                        best_name = parts[0].to_string();
+                    }
+                }
+            }
+        }
+    }
+
+    if best_name == "Unknown GPU" {
+        if let Ok(out) = std::process::Command::new("lspci").output() {
+            if out.status.success() {
+                for line in String::from_utf8_lossy(&out.stdout).lines() {
+                    if line.contains("VGA compatible controller") || line.contains("3D controller") {
+                        if let Some(idx) = line.find(':') {
+                            if let Some(desc) = line[idx + 1..].split_once(':') {
+                                best_name = desc.1.trim().to_string();
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    classify_gpu(best_name, best_vram)
+}
+
+#[cfg(windows)]
 pub const DEFAULT_LARP_DIR: &str = r"C:\GTA6_Emu\larp-runtime\x\Larp";
+#[cfg(windows)]
 pub const DEFAULT_GAME_DIR: &str = r"C:\Users\USER\Downloads\GTA 6 WORK FOLDER";
+
+#[cfg(not(windows))]
+pub const DEFAULT_LARP_DIR: &str = "larp-runtime";
+#[cfg(not(windows))]
+pub const DEFAULT_GAME_DIR: &str = "GTA6";
+
+pub const GTA5_BINDINGS_INI: &str = "\
+# GTA V PC Keyboard & Mouse Layout (editable live in F10 -> Controls)\n\
+# Live hotkeys: F5 = on-foot mode, F6 = cursor lock, F8 = auto-center, [/] = AimSensitivity\n\
+Sensitivity = 0.135\n\
+NativeAim = 1\n\
+AimSensitivity = 0.0015\n\
+InvertY = 0\n\
+MenuMouse = 1\n\
+Prompts = keys\n\
+KeyboardDriving = 1\n\
+VehicleAutoCenter = off\n\
+NativeActions = 1\n\
+WheelWeaponSwitch = 1\n\
+Headlights = H\n\
+QuickThrow = G\n\
+SwitchShoulder = X\n\
+Dive = LCtrl\n\
+VehicleAim = Mouse2\n\
+Handbrake = Space\n\
+AircraftYawLeft = Q\n\
+AircraftYawRight = E\n\
+Focus = CapsLock, Mouse4\n\
+RightStickMouse = RAlt\n\
+MoveUp = W\n\
+MoveDown = S\n\
+MoveLeft = A\n\
+MoveRight = D\n\
+Sprint = LShift\n\
+SprintMode = tap\n\
+RT = Mouse1\n\
+LT = Mouse2\n\
+A = Enter\n\
+B = R, Backspace\n\
+X = Space\n\
+Y = F\n\
+LB = Tab\n\
+RB = Q, Mouse5\n\
+LS = LCtrl\n\
+RS = C, Mouse3\n\
+Menu = Esc, P\n\
+View = V\n\
+DpadUp = Up\n\
+DpadDown = Down, LAlt, Z\n\
+DpadLeft = Left, M\n\
+DpadRight = E, Right\n\
+LookUp = I\n\
+LookDown = K\n\
+LookLeft = J\n\
+LookRight = L\n";
 
 /// Heavy RT shadow & reflection shaders skipped via LARP_LEAVE_OUT in Potato / Max FPS mode.
 /// Keeps ScreenProbes & IrradianceCache intact so sky-ambient fallback prevents pitch-black scenes.
@@ -120,6 +228,8 @@ pub struct LauncherConfig {
     pub aura_xess_migrated: bool,
     #[serde(default)]
     pub gtx1660s_v20_migrated: bool,
+    #[serde(default)]
+    pub gta5_controls_v21_migrated: bool,
     pub github_repo: String,
     pub auto_check_updates: bool,
     pub play_time_seconds: u64,
@@ -137,14 +247,14 @@ impl Default for LauncherConfig {
             rt_no_rayquery: true,
             low_vram: true,
             potato_mode: false,
-            ambient_strength: 0.85,
+            ambient_strength: 0.80,
             dyn_lod_enabled: true,
             pace_fps: 0,
             highlight_compress: 0.85,
             shadow_lift: 0.00,
             pipeline_wait_ms: 12,
             frame_rate: "60".to_string(),
-            stream_budget: "1200".to_string(),
+            stream_budget: "1700".to_string(),
             card_budget: "2000".to_string(),
             resolution: "1664x936".to_string(),
             texture_detail: "1 level down".to_string(),
@@ -157,6 +267,7 @@ impl Default for LauncherConfig {
             lighting_v2_migrated: true,
             aura_xess_migrated: true,
             gtx1660s_v20_migrated: true,
+            gta5_controls_v21_migrated: true,
             github_repo: DEFAULT_GITHUB_REPO.to_string(),
             auto_check_updates: true,
             play_time_seconds: 0,
@@ -189,6 +300,7 @@ impl LauncherConfig {
         self.lighting_v2_migrated = true;
         self.aura_xess_migrated = true;
         self.gtx1660s_v20_migrated = true;
+        self.gta5_controls_v21_migrated = true;
     }
 
     pub fn apply_gtx1660s_preset(&mut self) {
@@ -197,14 +309,14 @@ impl LauncherConfig {
         self.rt_no_rayquery = true;
         self.low_vram = true;
         self.potato_mode = false;
-        self.ambient_strength = 0.85;
+        self.ambient_strength = 0.80;
         self.dyn_lod_enabled = true;
         self.pace_fps = 0;
         self.highlight_compress = 0.85;
         self.shadow_lift = 0.00;
         self.pipeline_wait_ms = 12;
         self.frame_rate = "60".to_string();
-        self.stream_budget = "1200".to_string();
+        self.stream_budget = "1700".to_string();
         self.card_budget = "2000".to_string();
         self.resolution = "1664x936".to_string();
         self.texture_detail = "1 level down".to_string();
@@ -217,6 +329,7 @@ impl LauncherConfig {
         self.lighting_v2_migrated = true;
         self.aura_xess_migrated = true;
         self.gtx1660s_v20_migrated = true;
+        self.gta5_controls_v21_migrated = true;
     }
 
     pub fn apply_gtx1650_preset(&mut self) {
@@ -345,11 +458,44 @@ pub struct PathsStatus {
     pub game_exe: String,
 }
 
-pub fn config_file_path() -> PathBuf {
+pub fn config_dir_path() -> PathBuf {
+    #[cfg(windows)]
     let base = env::var("APPDATA")
         .map(PathBuf::from)
         .unwrap_or_else(|_| PathBuf::from("."));
-    base.join("GTA6-Launcher").join("config.json")
+    #[cfg(not(windows))]
+    let base = env::var("XDG_CONFIG_HOME")
+        .map(PathBuf::from)
+        .unwrap_or_else(|_| {
+            env::var("HOME")
+                .map(|h| PathBuf::from(h).join(".config"))
+                .unwrap_or_else(|_| PathBuf::from("."))
+        });
+    base.join("GTA6-Launcher")
+}
+
+pub fn config_file_path() -> PathBuf {
+    config_dir_path().join("config.json")
+}
+
+pub fn playtime_file_path() -> PathBuf {
+    config_dir_path().join("playtime.txt")
+}
+
+pub fn load_persistent_playtime() -> u64 {
+    fs::read_to_string(playtime_file_path())
+        .ok()
+        .and_then(|s| s.trim().parse::<u64>().ok())
+        .unwrap_or(0)
+}
+
+pub fn save_persistent_playtime(secs: u64) {
+    let best = secs.max(load_persistent_playtime());
+    let path = playtime_file_path();
+    if let Some(parent) = path.parent() {
+        let _ = fs::create_dir_all(parent);
+    }
+    let _ = fs::write(path, best.to_string());
 }
 
 fn detect_game_dir(larp_dir: &str) -> String {
@@ -416,6 +562,16 @@ pub fn load_config() -> LauncherConfig {
                     save_config(&cfg);
                 }
             }
+            if !cfg.gta5_controls_v21_migrated {
+                let bin_dir = Path::new(&cfg.larp_dir).join("bin");
+                if bin_dir.is_dir() {
+                    let _ = fs::write(bin_dir.join("bindings.ini"), GTA5_BINDINGS_INI);
+                }
+                cfg.gta5_controls_v21_migrated = true;
+                save_config(&cfg);
+            }
+            cfg.play_time_seconds = cfg.play_time_seconds.max(load_persistent_playtime());
+            save_persistent_playtime(cfg.play_time_seconds);
             return cfg;
         }
     }
@@ -425,6 +581,8 @@ pub fn load_config() -> LauncherConfig {
     if gpu.vram_mb > 0 {
         cfg.apply_auto_detect(&gpu);
     }
+    cfg.play_time_seconds = cfg.play_time_seconds.max(load_persistent_playtime());
+    save_persistent_playtime(cfg.play_time_seconds);
     cfg
 }
 
@@ -433,13 +591,37 @@ pub fn save_config(cfg: &LauncherConfig) {
     if let Some(parent) = path.parent() {
         let _ = fs::create_dir_all(parent);
     }
-    if let Ok(json) = serde_json::to_string_pretty(cfg) {
+    let best_time = cfg.play_time_seconds.max(load_persistent_playtime());
+    save_persistent_playtime(best_time);
+    let mut to_save = cfg.clone();
+    to_save.play_time_seconds = best_time;
+    if let Ok(json) = serde_json::to_string_pretty(&to_save) {
         let _ = fs::write(path, json);
     }
 }
 
 pub fn validate_paths(cfg: &LauncherConfig) -> PathsStatus {
-    let larp_exe = Path::new(&cfg.larp_dir).join("bin").join("larp.exe");
+    let bin_dir = Path::new(&cfg.larp_dir).join("bin");
+    #[cfg(windows)]
+    let larp_exe = {
+        let custom = bin_dir.join("refrakus.exe");
+        if custom.is_file() { custom } else { bin_dir.join("larp.exe") }
+    };
+    #[cfg(not(windows))]
+    let larp_exe = {
+        let native = bin_dir.join("refrakus");
+        let custom = bin_dir.join("refrakus.exe");
+        let legacy = bin_dir.join("larp");
+        if native.is_file() {
+            native
+        } else if custom.is_file() {
+            custom
+        } else if legacy.is_file() {
+            legacy
+        } else {
+            bin_dir.join("larp.exe")
+        }
+    };
     let game_exe = Path::new(&cfg.game_dir).join("game_scarlett_master.exe");
     PathsStatus {
         larp_ok: larp_exe.is_file(),
@@ -634,6 +816,15 @@ pub fn sync_larp_files(cfg: &LauncherConfig) {
         .unwrap_or(true);
     if need_menu_style {
         let _ = fs::write(&menu_style_path, "display_mode = borderless\r\n");
+    }
+
+    // 5. bin\bindings.ini — ensure GTA V PC KB+M layout exists
+    let bindings_path = larp_dir.join("bin").join("bindings.ini");
+    if !bindings_path.exists() {
+        if let Some(parent) = bindings_path.parent() {
+            let _ = fs::create_dir_all(parent);
+        }
+        let _ = fs::write(&bindings_path, GTA5_BINDINGS_INI);
     }
 }
 
