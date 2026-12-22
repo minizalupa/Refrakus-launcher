@@ -1,7 +1,8 @@
 pub const APP_NAME: &str = "GTA VI Launcher";
-pub const APP_VERSION: &str = "1.0.22";
+pub const APP_VERSION: &str = "1.0.24";
 pub const DEFAULT_GITHUB_REPO: &str = "minizalupa/gta6-launcher";
-pub const RUNTIME_ASSET_NAME: &str = "LarpRuntime_NVIDIA.zip";
+pub const RUNTIME_ASSET_DXR10: &str = "LarpRuntime_NVIDIA.zip";
+pub const RUNTIME_ASSET_DXR11: &str = "LarpRuntime_RTX_DXR11.zip";
 
 pub fn webview_data_dir() -> std::path::PathBuf {
     #[cfg(windows)]

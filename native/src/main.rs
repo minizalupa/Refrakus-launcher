@@ -235,11 +235,16 @@ impl AppState {
         let cfg = self.cfg.lock().unwrap().clone();
         let paths = validate_paths(&cfg);
         let running = self.is_game_running();
-        let runtime_version = updater::read_runtime_version(&cfg.larp_dir);
+        let hardware_rt = cfg.hardware_rt();
+        let runtime_version = updater::read_runtime_version(&cfg.larp_dir, hardware_rt);
+        let runtime_mode = if hardware_rt { "dxr11" } else { "dxr10" };
+        let runtime_label = if hardware_rt { "Refrakus RTX DXR 1.1" } else { "AURA DXR 1.0" };
         json!({
             "app_name": APP_NAME,
             "version": APP_VERSION,
             "runtime_version": runtime_version,
+            "runtime_mode": runtime_mode,
+            "runtime_label": runtime_label,
             "config": cfg,
             "gpu": self.gpu,
             "paths": paths,
@@ -310,6 +315,33 @@ fn handle_ipc(state: Arc<AppState>, proxy: EventLoopProxy<UserEvent>, msg: IpcMe
                         *state.cfg.lock().unwrap() = new_cfg;
                     }
                 }
+                state.state_json()
+            }
+
+            "apply_rtx_3050_6gb_preset" => {
+                let mut cfg = state.cfg.lock().unwrap().clone();
+                cfg.apply_rtx_3050_6gb_preset();
+                save_config(&cfg);
+                sync_larp_files(&cfg);
+                *state.cfg.lock().unwrap() = cfg;
+                state.state_json()
+            }
+
+            "apply_rtx_30xx_8gb_preset" => {
+                let mut cfg = state.cfg.lock().unwrap().clone();
+                cfg.apply_rtx_30xx_8gb_preset();
+                save_config(&cfg);
+                sync_larp_files(&cfg);
+                *state.cfg.lock().unwrap() = cfg;
+                state.state_json()
+            }
+
+            "apply_rtx_30xx_12gb_preset" => {
+                let mut cfg = state.cfg.lock().unwrap().clone();
+                cfg.apply_rtx_30xx_12gb_preset();
+                save_config(&cfg);
+                sync_larp_files(&cfg);
+                *state.cfg.lock().unwrap() = cfg;
                 state.state_json()
             }
 
@@ -412,36 +444,34 @@ fn handle_ipc(state: Arc<AppState>, proxy: EventLoopProxy<UserEvent>, msg: IpcMe
                 } else {
                     let cfg = state.cfg.lock().unwrap().clone();
                     let paths = validate_paths(&cfg);
+                    let hardware_rt = cfg.hardware_rt();
                     if !paths.larp_ok {
-                        json!({ "ok": false, "error": format!("larp.exe not found: {}", paths.larp_exe) })
+                        let msg = if hardware_rt {
+                            if cfg.language == "ru" {
+                                format!(
+                                    "Не найден DXR 1.1 рантайм (refrakus-rtx.exe): {}. Нажмите «Скачать / обновить Larp Runtime» во вкладке «Настройки и пути».",
+                                    paths.larp_exe
+                                )
+                            } else {
+                                format!(
+                                    "DXR 1.1 runtime (refrakus-rtx.exe) not found: {}. Click \"Download / Update Larp Runtime\" in Settings & Paths.",
+                                    paths.larp_exe
+                                )
+                            }
+                        } else {
+                            format!("larp.exe not found: {}", paths.larp_exe)
+                        };
+                        json!({ "ok": false, "error": msg })
                     } else if !paths.game_ok {
                         json!({ "ok": false, "error": format!("game_scarlett_master.exe not found: {}", paths.game_exe) })
                     } else {
                         sync_larp_files(&cfg);
                         let larp_dir = PathBuf::from(&cfg.larp_dir);
-                        let bin_dir = larp_dir.join("bin");
-                        #[cfg(windows)]
-                        let larp_exe = {
-                            let custom = bin_dir.join("refrakus.exe");
-                            if custom.is_file() { custom } else { bin_dir.join("larp.exe") }
-                        };
-                        #[cfg(not(windows))]
-                        let larp_exe = {
-                            let native = bin_dir.join("refrakus");
-                            let custom = bin_dir.join("refrakus.exe");
-                            let legacy = bin_dir.join("larp");
-                            if native.is_file() {
-                                native
-                            } else if custom.is_file() {
-                                custom
-                            } else if legacy.is_file() {
-                                legacy
-                            } else {
-                                bin_dir.join("larp.exe")
-                            }
-                        };
+                        let runtime_dir = cfg.runtime_dir_for();
+                        let bin_dir = runtime_dir.join("bin");
+                        let larp_exe = cfg.runtime_exe_for();
                         let game_exe = PathBuf::from(&cfg.game_dir).join("game_scarlett_master.exe");
-                        let cache_dir = larp_dir.join("cache");
+                        let cache_dir = config::prepare_rt_cache(&larp_dir, hardware_rt);
                         let data_dir = larp_dir.join("data");
                         let logs_dir = larp_dir.join("logs");
                         let mods_dir = larp_dir.join("mods");
@@ -500,18 +530,13 @@ fn handle_ipc(state: Arc<AppState>, proxy: EventLoopProxy<UserEvent>, msg: IpcMe
                             }
                         }
 
-                        let sr_dir = bin_dir.join("shader-replace");
-                        let _ = fs::create_dir_all(&sr_dir);
-
                         cmd.env("LARP_GAME_DIR", &cfg.game_dir);
                         cmd.env("LARP_CACHE_DIR", &cache_dir);
                         cmd.env("LARP_DATA_DIR", &data_dir);
                         cmd.env("LARP_MODS_DIR", &mods_dir);
                         cmd.env("LARP_DLSS_PATH", bin_dir.join("dlss"));
                         cmd.env("LARP_FSR_PATH", bin_dir.join("fsr"));
-                        cmd.env("LARP_XESS_PATH", bin_dir.join("xess"));
                         cmd.env("LARP_STREAMLINE_DIR", bin_dir.join("streamline"));
-                        cmd.env("LARP_SHADER_REPLACE", &sr_dir);
                         cmd.env("LARP_DS_TRIGGERS", "1");
                         let prompts_val = match cfg.prompts_style.trim().to_ascii_lowercase().as_str() {
                             "keys" | "keycaps" | "keyboard" | "kb" => "keys",
@@ -522,8 +547,6 @@ fn handle_ipc(state: Arc<AppState>, proxy: EventLoopProxy<UserEvent>, msg: IpcMe
                         cmd.env("LARP_PROMPTS", prompts_val);
                         cmd.env("LARP_TRAINER", "1");
                         cmd.env("LARP_PIPELINE_WAIT_MS", cfg.pipeline_wait_ms.to_string());
-                        cmd.env("LARP_HIGHLIGHT_COMPRESS", format!("{:.2}", cfg.highlight_compress));
-                        cmd.env("LARP_SHADOW_LIFT", format!("{:.2}", cfg.shadow_lift));
                         cmd.env("LARP_WINDOW_TITLE", "Grand Theft Auto VI");
                         cmd.env(
                             "LARP_OVERLAY_THEME",
@@ -538,8 +561,7 @@ fn handle_ipc(state: Arc<AppState>, proxy: EventLoopProxy<UserEvent>, msg: IpcMe
                         let lang_val = if cfg.language == "ru" { "ru" } else { "en" };
                         cmd.env("LARP_MENU_LANG", lang_val);
 
-                        // NVIDIA Larp Edition v1.1.2 core optimizations (Darner lighting + PR 55 + sky/chroma/voxels)
-                        cmd.env("LARP_ALLOW_NO_RT", "1");
+                        // Shared CPU/threading optimizations
                         cmd.env("LARP_SSE4A_PATCH", "1");
                         cmd.env("LARP_CLZERO_PATCH", "1");
                         cmd.env("LARP_CLZERO_PTR_LOOP", "1");
@@ -554,12 +576,68 @@ fn handle_ipc(state: Arc<AppState>, proxy: EventLoopProxy<UserEvent>, msg: IpcMe
                         cmd.env("LARP_PIPELINE_WORKERS", "8");
                         cmd.env("LARP_COMPILE_RAM_LOW_MB", "1024");
                         cmd.env("LARP_DSTORAGE_CACHE_GB", "20");
+                        cmd.env("LARP_HITCH_MS", "100");
 
                         if cfg.low_vram {
                             cmd.env("LARP_KEPT_MIPS_MB", "64");
                         }
 
-                        if cfg.rt_no_rayquery {
+                        if hardware_rt {
+                            // Hard-remove ALL DXR 1.0 / Soft-RT / GTX 16xx env vars so RTX cards never boot to a black screen
+                            const DXR10_VARS: &[&str] = &[
+                                "LARP_RT_NO_RAYQUERY",
+                                "LARP_LEAVE_OUT",
+                                "LARP_SOFT_RT",
+                                "LARP_SOFT_RT_MISS",
+                                "LARP_SOFT_RT_PRIMARY_GATHER_NEUTRAL",
+                                "LARP_SOFT_RT_VOXELS",
+                                "LARP_RDNA1_AMBIENT",
+                                "LARP_RDNA1_AMBIENT_ALPHA",
+                                "LARP_RDNA1_AMBIENT_REFLECT",
+                                "LARP_RDNA1_AMBIENT_SHADE",
+                                "LARP_AMBIENT",
+                                "LARP_AMBIENT_AIR",
+                                "LARP_AMBIENT_ALPHA",
+                                "LARP_AMBIENT_SPECULAR",
+                                "LARP_AMBIENT_SPECULAR_FILL",
+                                "LARP_AMBIENT_SKY",
+                                "LARP_AMBIENT_CHROMA_SCRUB",
+                                "LARP_AMBIENT_RISE",
+                                "LARP_AMBIENT_SINK",
+                                "LARP_AMBIENT_SLACK",
+                                "LARP_AMBIENT_HOLD",
+                                "LARP_AMBIENT_RIM",
+                                "LARP_AMBIENT_SAMPLE",
+                                "LARP_MIRROR_AMBIENT",
+                                "LARP_RT_PROXY",
+                                "LARP_SKIP_PIPELINES",
+                                "LARP_PACE_FPS",
+                                "LARP_DYN_LOD",
+                                "LARP_XESS_FG",
+                                "LARP_XESS_PATH",
+                                "LARP_ALLOW_NO_RT",
+                                "LARP_HIGHLIGHT_COMPRESS",
+                                "LARP_SHADOW_LIFT",
+                                "LARP_COPY_SLAB_BUDGET",
+                                "LARP_VIEW_AGE",
+                                "LARP_PLACED_UNMAP_EVICT",
+                                "LARP_SHADER_REPLACE",
+                            ];
+                            for var in DXR10_VARS {
+                                cmd.env_remove(var);
+                            }
+                        } else {
+                            let sr_dir = bin_dir.join("shader-replace");
+                            let _ = fs::create_dir_all(&sr_dir);
+                            cmd.env("LARP_XESS_PATH", bin_dir.join("xess"));
+                            cmd.env("LARP_SHADER_REPLACE", &sr_dir);
+                            cmd.env("LARP_HIGHLIGHT_COMPRESS", format!("{:.2}", cfg.highlight_compress));
+                            cmd.env("LARP_SHADOW_LIFT", format!("{:.2}", cfg.shadow_lift));
+                            cmd.env("LARP_ALLOW_NO_RT", "1");
+                            cmd.env("LARP_COPY_SLAB_BUDGET", "1");
+                            cmd.env("LARP_VIEW_AGE", "1");
+                            cmd.env("LARP_PLACED_UNMAP_EVICT", "0");
+                            cmd.env("LARP_ROOM_LIGHT_REF", data_dir.join("room-light-ref.txt"));
                             cmd.env("LARP_SOFT_RT", "1");
                             cmd.env("LARP_SOFT_RT_PRIMARY_GATHER_NEUTRAL", "1");
                             cmd.env("LARP_SOFT_RT_MISS", "1");
@@ -571,16 +649,22 @@ fn handle_ipc(state: Arc<AppState>, proxy: EventLoopProxy<UserEvent>, msg: IpcMe
                                 cmd.env("LARP_MIRROR_AMBIENT", "1");
                                 cmd.env("LARP_AMBIENT_SPECULAR", "1");
                                 cmd.env("LARP_AMBIENT_SPECULAR_FILL", "1");
-                                cmd.env("LARP_AMBIENT_SKY", "0.8");
+                                cmd.env("LARP_AMBIENT_SKY", "1.0");
                                 cmd.env("LARP_AMBIENT_CHROMA_SCRUB", "1");
+                                cmd.env("LARP_AMBIENT_RISE", "1.2");
+                                cmd.env("LARP_AMBIENT_SINK", "2.5");
+                                cmd.env("LARP_AMBIENT_SLACK", "0.25");
+                                cmd.env("LARP_AMBIENT_HOLD", "0.35");
+                                cmd.env("LARP_AMBIENT_RIM", "0.15");
+                                cmd.env("LARP_AMBIENT_SAMPLE", "full");
                             }
                             cmd.env("LARP_SOFT_RT_VOXELS", "1");
                             if cfg.dyn_lod_enabled {
-                                cmd.env("LARP_DYN_LOD", "15,19,0.6,0.8");
+                                cmd.env("LARP_DYN_LOD", "15,19,0.5,0.5");
                             }
-                        }
-                        if cfg.pace_fps >= 15 && cfg.pace_fps <= 60 {
-                            cmd.env("LARP_PACE_FPS", cfg.pace_fps.to_string());
+                            if cfg.pace_fps >= 15 && cfg.pace_fps <= 60 {
+                                cmd.env("LARP_PACE_FPS", cfg.pace_fps.to_string());
+                            }
                         }
 
                         cmd.arg("run").arg(&game_exe).arg("--execute");
@@ -692,19 +776,23 @@ fn handle_ipc(state: Arc<AppState>, proxy: EventLoopProxy<UserEvent>, msg: IpcMe
                 let info = check_github_updates(repo);
                 *state.last_update.lock().unwrap() = Some(info.clone());
                 let mut val = serde_json::to_value(&info).unwrap_or(Value::Null);
-                let larp_dir = state.cfg.lock().unwrap().larp_dir.clone();
-                let rv = updater::read_runtime_version(&larp_dir);
+                let cfg_snap = state.cfg.lock().unwrap().clone();
+                let rv = updater::read_runtime_version(&cfg_snap.larp_dir, cfg_snap.hardware_rt());
                 let rt_new = info.ok && (rv.is_empty() || updater::is_newer(&info.latest_version, &rv));
                 if let Some(o) = val.as_object_mut() {
                     o.insert("runtime_version".into(), json!(rv));
                     o.insert("runtime_update_available".into(), json!(rt_new));
+                    o.insert("runtime_label".into(), json!(if cfg_snap.hardware_rt() { "Refrakus RTX DXR 1.1" } else { "AURA DXR 1.0" }));
                 }
                 val
             }
 
             "runtime_version" => {
-                let larp_dir = state.cfg.lock().unwrap().larp_dir.clone();
-                json!({ "version": updater::read_runtime_version(&larp_dir) })
+                let cfg_snap = state.cfg.lock().unwrap().clone();
+                json!({
+                    "version": updater::read_runtime_version(&cfg_snap.larp_dir, cfg_snap.hardware_rt()),
+                    "runtime_label": if cfg_snap.hardware_rt() { "Refrakus RTX DXR 1.1" } else { "AURA DXR 1.0" },
+                })
             }
 
             "get_f10_settings" => {
@@ -799,8 +887,10 @@ fn handle_ipc(state: Arc<AppState>, proxy: EventLoopProxy<UserEvent>, msg: IpcMe
                 if state.is_game_running() {
                     json!({ "ok": false, "error": "Close GTA VI before updating Larp Runtime." })
                 } else {
-                    let cur_dir = state.cfg.lock().unwrap().larp_dir.trim().to_string();
-                    let target_dir = if !cur_dir.is_empty() {
+                    let cfg_snap = state.cfg.lock().unwrap().clone();
+                    let cur_dir = cfg_snap.larp_dir.trim().to_string();
+                    let hardware_rt = cfg_snap.hardware_rt();
+                    let base_dir = if !cur_dir.is_empty() {
                         PathBuf::from(&cur_dir)
                     } else {
                         std::env::current_exe()
@@ -808,14 +898,19 @@ fn handle_ipc(state: Arc<AppState>, proxy: EventLoopProxy<UserEvent>, msg: IpcMe
                             .and_then(|p| p.parent().map(|d| d.join("Larp")))
                             .unwrap_or_else(|| PathBuf::from(r"C:\GTA6_Emu\larp-runtime\x\Larp"))
                     };
+                    let install_dir = if hardware_rt {
+                        base_dir.join("runtime-dxr11")
+                    } else {
+                        base_dir.clone()
+                    };
 
                     let px = proxy.clone();
-                    match download_larp_runtime(&target_dir, |pct, txt| {
+                    match download_larp_runtime(&install_dir, hardware_rt, |pct, txt| {
                         emit_js(&px, "onRuntimeProgress", json!({ "percent": pct, "text": txt }));
                     }) {
                         Ok(()) => {
                             let mut cfg = state.cfg.lock().unwrap().clone();
-                            cfg.larp_dir = target_dir.to_string_lossy().to_string();
+                            cfg.larp_dir = base_dir.to_string_lossy().to_string();
                             save_config(&cfg);
                             sync_larp_files(&cfg);
                             *state.cfg.lock().unwrap() = cfg;

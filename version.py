@@ -1,3 +1,3 @@
 APP_NAME = "GTA VI Launcher"
-APP_VERSION = "1.0.22"
+APP_VERSION = "1.0.24"
 DEFAULT_GITHUB_REPO = "minizalupa/gta6-launcher"

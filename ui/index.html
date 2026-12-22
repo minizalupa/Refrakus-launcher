@@ -63,14 +63,14 @@
   }
 
   .titlebar {
-    height: 44px;
+    height: 46px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     padding: 0 14px 0 18px;
-    background: rgba(9, 6, 20, 0.68);
-    backdrop-filter: blur(14px);
-    border-bottom: 1px solid var(--border);
+    background: rgba(10, 8, 18, 0.86);
+    backdrop-filter: blur(18px);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   }
 
   .titlebar-left {
@@ -90,22 +90,20 @@
 
   .brand-name {
     font-weight: 800;
-    letter-spacing: 1.4px;
-    font-size: 13px;
+    letter-spacing: 1.5px;
+    font-size: 12.5px;
     text-transform: uppercase;
-    background: linear-gradient(90deg, #fff, #ffc4e4);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
+    color: #ffffff;
   }
 
   .ver-pill {
     font-size: 11px;
-    font-weight: 600;
-    padding: 2px 8px;
+    font-weight: 700;
+    padding: 2px 10px;
     border-radius: 999px;
-    background: rgba(255, 62, 157, 0.18);
-    border: 1px solid rgba(255, 62, 157, 0.4);
-    color: #ff9dd0;
+    background: rgba(255, 138, 61, 0.14);
+    border: 1px solid rgba(255, 138, 61, 0.55);
+    color: #ffd0a6;
   }
 
   .win-controls {
@@ -142,11 +140,11 @@
   }
 
   .sidebar {
-    width: 224px;
-    padding: 20px 14px;
-    background: rgba(10, 7, 22, 0.62);
-    backdrop-filter: blur(18px);
-    border-right: 1px solid var(--border);
+    width: 228px;
+    padding: 18px 14px;
+    background: rgba(11, 9, 20, 0.78);
+    backdrop-filter: blur(22px);
+    border-right: 1px solid rgba(255, 255, 255, 0.08);
     display: flex;
     flex-direction: column;
     gap: 8px;
@@ -157,46 +155,61 @@
     align-items: center;
     gap: 12px;
     padding: 12px 14px;
-    border-radius: 12px;
-    border: 1px solid transparent;
-    background: transparent;
-    color: var(--muted);
+    border-radius: 13px;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    background: rgba(22, 17, 36, 0.55);
+    color: #c8c0dc;
     font-size: 14px;
     font-weight: 600;
     cursor: pointer;
     text-align: left;
-    transition: all 0.18s ease;
+    transition: all 0.2s ease;
   }
 
   .nav-btn:hover {
-    background: rgba(255, 255, 255, 0.06);
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.16);
     color: #fff;
   }
 
   .nav-btn.active {
-    background: linear-gradient(135deg, rgba(255, 62, 157, 0.24), rgba(123, 62, 255, 0.2));
-    border-color: rgba(255, 62, 157, 0.45);
+    background: linear-gradient(135deg, rgba(217, 70, 239, 0.34), rgba(123, 62, 255, 0.32));
+    border-color: rgba(216, 118, 255, 0.85);
     color: #fff;
-    box-shadow: 0 4px 20px rgba(255, 62, 157, 0.18);
+    box-shadow: 0 0 22px rgba(217, 70, 239, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.18);
   }
 
   .nav-ico {
-    font-size: 16px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     width: 20px;
-    text-align: center;
+    height: 20px;
+    flex-shrink: 0;
+  }
+
+  .nav-ico svg {
+    width: 18px;
+    height: 18px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
   }
 
   .sidebar-footer {
     margin-top: auto;
-    padding: 12px;
-    border-radius: 12px;
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid var(--border);
+    padding: 13px 14px;
+    border-radius: 14px;
+    background: rgba(20, 15, 34, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.12);
     font-size: 12px;
     color: var(--muted);
     display: flex;
     flex-direction: column;
     gap: 6px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
   }
 
   .status-row {
@@ -246,8 +259,16 @@
   }
 
   .hero-header {
-    margin-top: 12px;
-    max-width: 560px;
+    margin-top: 10px;
+    max-width: 680px;
+  }
+
+  .home-page-title {
+    font-size: 24px;
+    font-weight: 800;
+    color: #fff;
+    margin-bottom: 18px;
+    letter-spacing: -0.2px;
   }
 
   .eyebrow {
@@ -256,83 +277,92 @@
     gap: 8px;
     font-size: 11px;
     font-weight: 800;
-    letter-spacing: 2.2px;
+    letter-spacing: 1.6px;
     text-transform: uppercase;
-    color: var(--cyan);
-    margin-bottom: 10px;
+    color: #9ffdf7;
+    padding: 5px 14px;
+    border-radius: 999px;
+    background: rgba(16, 42, 54, 0.65);
+    border: 1px solid rgba(44, 246, 232, 0.45);
+    backdrop-filter: blur(10px);
+    margin-bottom: 16px;
   }
 
   .hero-title {
     font-size: 46px;
     font-weight: 900;
-    line-height: 1.02;
-    letter-spacing: -0.5px;
-    background: linear-gradient(120deg, #ffffff 10%, #ffb3da 55%, #ff934f 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    text-shadow: 0 10px 40px rgba(255, 62, 157, 0.22);
-    margin-bottom: 12px;
+    line-height: 1.05;
+    letter-spacing: 0.4px;
+    color: #ffffff;
+    background: none;
+    -webkit-text-fill-color: #ffffff;
+    text-shadow: 0 6px 28px rgba(0, 0, 0, 0.45);
+    margin-bottom: 14px;
   }
 
   .hero-sub {
-    font-size: 14px;
+    font-size: 15px;
     line-height: 1.55;
-    color: #d6cde8;
-    margin-bottom: 24px;
+    color: #e4def2;
+    max-width: 470px;
+    margin-bottom: 26px;
+    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.55);
   }
 
   .quick-bar {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 12px;
-    max-width: 640px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    max-width: 720px;
     margin-bottom: 24px;
   }
 
   .quick-card {
-    background: var(--glass);
-    backdrop-filter: blur(16px);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    padding: 13px 15px;
+    background: rgba(19, 15, 31, 0.62);
+    backdrop-filter: blur(18px);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 16px;
+    padding: 16px 18px;
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 12px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
   }
 
   .quick-label {
     font-size: 11px;
     text-transform: uppercase;
-    letter-spacing: 1px;
-    color: var(--muted);
-    font-weight: 700;
+    letter-spacing: 1.1px;
+    color: #f3effa;
+    font-weight: 800;
   }
 
   .seg-group {
     display: flex;
-    background: rgba(0, 0, 0, 0.35);
-    border-radius: 9px;
-    padding: 3px;
-    gap: 3px;
+    background: rgba(8, 6, 16, 0.52);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 10px;
+    padding: 4px;
+    gap: 4px;
   }
 
   .seg-btn {
     flex: 1;
     border: none;
-    border-radius: 7px;
-    padding: 6px 8px;
-    font-size: 12px;
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 13px;
     font-weight: 700;
     background: transparent;
-    color: var(--muted);
+    color: #c8c0dc;
     cursor: pointer;
-    transition: all 0.15s ease;
+    transition: all 0.18s ease;
   }
 
   .seg-btn.active {
-    background: linear-gradient(135deg, var(--pink), var(--orange));
+    background: linear-gradient(90deg, #ff8a3d 0%, #ff4d94 55%, #b44cff 100%);
     color: #fff;
-    box-shadow: 0 2px 10px rgba(255, 62, 157, 0.35);
+    box-shadow: 0 4px 16px rgba(255, 77, 148, 0.35);
   }
 
   .toggle-row {
@@ -375,7 +405,12 @@
   }
 
   .switch input:checked + .slider {
-    background: linear-gradient(135deg, var(--pink), var(--orange));
+    background: linear-gradient(90deg, #b44cff, #ff4d94);
+    box-shadow: 0 0 12px rgba(217, 70, 239, 0.4);
+  }
+
+  input[type="range"] {
+    accent-color: #d946ef;
   }
 
   .switch input:checked + .slider:before { transform: translateX(18px); }
@@ -863,7 +898,7 @@
       <div class="titlebar-left pywebview-drag-region">
         <img src="../assets/icon.png" class="brand-icon" alt="VI" />
         <span class="brand-name">Grand Theft Auto VI Launcher</span>
-        <span class="ver-pill" id="versionPill">v1.0.22</span>
+        <span class="ver-pill" id="versionPill">v1.0.23</span>
         <span class="ver-pill-rt" id="runtimeVerPill">Larp: —</span>
       </div>
       <div class="win-controls">
@@ -875,16 +910,20 @@
     <div class="main-body">
       <aside class="sidebar">
         <button class="nav-btn active" data-tab="home" onclick="switchTab('home', this)">
-          <span class="nav-ico">▶</span> <span data-i18n="navHome">Home</span>
+          <span class="nav-ico"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg></span>
+          <span data-i18n="navHome">Home</span>
         </button>
         <button class="nav-btn" data-tab="graphics" onclick="switchTab('graphics', this)">
-          <span class="nav-ico">⚙</span> <span data-i18n="navGraphics">Graphics</span>
+          <span class="nav-ico"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="9" cy="12" r="2.5"/><path d="M14.5 9.5h4M14.5 12h4M14.5 14.5h3"/></svg></span>
+          <span data-i18n="navGraphics">Graphics</span>
         </button>
         <button class="nav-btn" data-tab="paths" onclick="switchTab('paths', this)">
-          <span class="nav-ico">📁</span> <span data-i18n="navSettings">Settings & Paths</span>
+          <span class="nav-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.2.6.8 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
+          <span data-i18n="navSettings">Settings & Paths</span>
         </button>
         <button class="nav-btn" data-tab="updates" onclick="switchTab('updates', this)">
-          <span class="nav-ico">⬇</span> <span data-i18n="navUpdates">Updates</span>
+          <span class="nav-ico"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-15.4 6.4L3 16"/><path d="M3 20v-4h4"/><path d="M3 12a9 9 0 0 1 15.4-6.4L21 8"/><path d="M21 4v4h-4"/></svg></span>
+          <span data-i18n="navUpdates">Updates</span>
         </button>
 
         <div class="sidebar-footer">
@@ -918,8 +957,9 @@
           </div>
 
           <div class="hero-header">
-            <div class="eyebrow">● VICE CITY · NVIDIA LARP EDITION</div>
-            <h1 class="hero-title">GRAND THEFT<br/>AUTO VI</h1>
+            <h2 class="home-page-title" data-i18n="navHome">Home</h2>
+            <div class="eyebrow" id="homeRuntimeEyebrow">● VICE CITY · AURA DXR 1.0</div>
+            <h1 class="hero-title">GRAND THEFT AUTO VI</h1>
             <p class="hero-sub" data-i18n="heroSub">
               Custom launcher for Larp optimized for NVIDIA GTX 1660 Super (DXR 1.0 RT fallback without black shadows) with silent background Discord Rich Presence.
             </p>
@@ -991,13 +1031,15 @@
               <h2 class="section-title" data-i18n="gfxTitle">Graphics Settings</h2>
               <div id="detectedGpuLine" style="font-size:12px; color:var(--cyan); margin-top:4px; font-weight:600;"></div>
             </div>
-            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; justify-content:flex-end;">
               <button class="btn-sec" style="border-color: var(--cyan);" onclick="applyAutoDetect()" data-i18n="btnAutoDetect">Auto-Detect PC</button>
               <button class="btn-sec" style="border-color: #f59e0b; color: #fde68a;" onclick="applyPresetPotato()" data-i18n="btnPresetPotato">Potato (Max FPS)</button>
-              <button class="btn-sec" style="border-color: #22c55e; color: #bbf7d0;" onclick="applyPreset3050()" data-i18n="btnPreset3050">RTX 3050 (4 GB)</button>
               <button class="btn-sec" onclick="applyPreset1650()" data-i18n="btnPreset1650">GTX 1650 (4 GB)</button>
               <button class="btn-sec" onclick="applyPreset()" data-i18n="btnPreset">GTX 1660 Super (6 GB)</button>
-              <button class="btn-sec" style="border-color: var(--pink);" onclick="saveAll()" data-i18n="btnSave">Save</button>
+              <button class="btn-sec" style="border-color: #10b981; color: #a7f3d0;" onclick="applyPresetRtx3050_6gb()" data-i18n="btnPresetRtx3050_6gb">RTX 3050 (6 GB)</button>
+              <button class="btn-sec" style="border-color: #06b6d4; color: #a5f3fc;" onclick="applyPresetRtx30xx_8gb()" data-i18n="btnPresetRtx30xx_8gb">RTX 30xx (8–10 GB)</button>
+              <button class="btn-sec" style="border-color: #a855f7; color: #e9d5ff;" onclick="applyPresetRtx30xx_12gb()" data-i18n="btnPresetRtx30xx_12gb">RTX 30xx (12+ GB)</button>
+              <button class="btn-sec" style="background: linear-gradient(135deg, #c026d3, #7c3aed); border-color: rgba(232,121,249,0.75); color:#fff; box-shadow: 0 0 18px rgba(192,38,211,0.32);" onclick="saveAll()" data-i18n="btnSave">Save</button>
             </div>
           </div>
 
@@ -1261,6 +1303,7 @@
             <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
               <button class="btn-sec" id="btnSettingsDlRuntime" style="border-color:var(--cyan);" onclick="downloadRuntime()" data-i18n="btnDlRuntime">Download / Update Larp Runtime</button>
               <button class="btn-sec" onclick="pywebview.api.open_folder('logs')" data-i18n="btnLogs">Open Logs Folder (play.log)</button>
+              <span id="pathsRuntimeBadge" style="font-size:12px; color:var(--cyan); font-weight:700; margin-left:6px;"></span>
             </div>
             <div class="progress-wrap" id="setRtProgWrap"><div class="progress-bar" id="setRtProgBar"></div></div>
             <div id="setRtProgText" style="font-size:12px; color:var(--muted); margin-top:6px; display:none;"></div>
@@ -1457,6 +1500,12 @@ Click "Check for Updates" to check for a newer version.</div>
       toastSaved: "Settings saved & synced with Larp",
       toastPreset: "GTX 1660 Super (6 GB) preset applied",
       toastPreset3050: "RTX 3050 (4 GB) preset applied (DLSS + MVFG 2x + Low-VRAM)",
+      btnPresetRtx3050_6gb: "RTX 3050 (6 GB)",
+      btnPresetRtx30xx_8gb: "RTX 30xx (8–10 GB)",
+      btnPresetRtx30xx_12gb: "RTX 30xx (12+ GB)",
+      toastPresetRtx3050_6gb: "RTX 3050 (6 GB) preset applied (DXR 1.1 Hardware RT · 1800 MB)",
+      toastPresetRtx30xx_8gb: "RTX 30xx (8–10 GB) preset applied (DXR 1.1 Hardware RT · 3000 MB)",
+      toastPresetRtx30xx_12gb: "RTX 30xx (12+ GB) preset applied (DXR 1.1 Hardware RT · 4200 MB)",
       toastPreset1650: "GTX 1650 (4 GB) preset applied",
       toastPresetPotato: "Potato (Max FPS / No Shadows & Glare) preset applied",
       toastAutoDetect: (g) => `Auto-configured for ${g}`,
@@ -1517,6 +1566,9 @@ Click "Check for Updates" to check for a newer version.</div>
       btnAutoDetect: "Автоопределение ПК",
       btnPresetPotato: "Potato (Макс. FPS)",
       btnPreset3050: "RTX 3050 (4 ГБ)",
+      btnPresetRtx3050_6gb: "RTX 3050 (6 ГБ)",
+      btnPresetRtx30xx_8gb: "RTX 30xx (8–10 ГБ)",
+      btnPresetRtx30xx_12gb: "RTX 30xx (12+ ГБ)",
       btnPreset: "GTX 1660 Super (6 ГБ)",
       btnPreset1650: "GTX 1650 (4 ГБ)",
       btnSave: "Сохранить",
@@ -1596,6 +1648,9 @@ Click "Check for Updates" to check for a newer version.</div>
       toastSaved: "Настройки сохранены и применены к Larp",
       toastPreset: "Применён пресет для GTX 1660 Super (6 ГБ)",
       toastPreset3050: "Применён пресет для RTX 3050 (4 ГБ): DLSS + MVFG 2x + Low-VRAM",
+      toastPresetRtx3050_6gb: "Применён пресет RTX 3050 (6 ГБ): аппаратный DXR 1.1 · 1800 МБ",
+      toastPresetRtx30xx_8gb: "Применён пресет RTX 30xx (8–10 ГБ): аппаратный DXR 1.1 · 3000 МБ",
+      toastPresetRtx30xx_12gb: "Применён пресет RTX 30xx (12+ ГБ): аппаратный DXR 1.1 · 4200 МБ",
       toastPreset1650: "Применён пресет для GTX 1650 (4 ГБ)",
       toastPresetPotato: "Применён Potato-режим (Макс. FPS, минимум теней и бликов)",
       toastAutoDetect: (g) => `Графика настроена под ${g}`,
@@ -1848,8 +1903,13 @@ Click "Check for Updates" to check for a newer version.</div>
       ? `<span class="badge-ok">${t("gameOk")}</span>`
       : `<span class="badge-err">${t("gameErr")}</span>`;
 
+    const rtLabel = s.runtime_label || (c.rt_no_rayquery ? "AURA DXR 1.0" : "Refrakus RTX DXR 1.1");
+    const homeEyebrow = document.getElementById("homeRuntimeEyebrow");
+    if (homeEyebrow) homeEyebrow.textContent = `● VICE CITY · ${rtLabel.toUpperCase()}`;
+    const pathsBadge = document.getElementById("pathsRuntimeBadge");
+    if (pathsBadge) pathsBadge.textContent = `${lang === "ru" ? "Активный рантайм" : "Active runtime"}: ${rtLabel}`;
     document.getElementById("dockMeta").textContent =
-      `${c.resolution} · ${c.frame_rate} FPS · ${t("textures")}: ${c.texture_detail} · RT Fallback: ${c.rt_no_rayquery ? t("on") : t("off")}`;
+      `${rtLabel} · ${c.resolution} · ${c.frame_rate} FPS · ${t("textures")}: ${c.texture_detail} · RT Fallback: ${c.rt_no_rayquery ? t("on") : t("off")}`;
     document.getElementById("rpcHint").textContent = `Discord RPC: ${c.discord_rpc ? t("on") : t("off")}`;
     document.getElementById("authorHint").textContent = t("authorLabel");
     renderPlayTime(s.play_time_seconds ?? currentPlayTimeSec);
@@ -1875,7 +1935,8 @@ Click "Check for Updates" to check for a newer version.</div>
     document.getElementById("cfgLanguage").value = lang;
     document.getElementById("versionPill").textContent = "v" + s.version;
     const rtPill = document.getElementById("runtimeVerPill");
-    if (rtPill) rtPill.textContent = s.runtime_version ? ("Larp v" + s.runtime_version) : "Larp: —";
+    const rtShort = s.runtime_mode === "dxr11" ? "RTX" : "AURA";
+    if (rtPill) rtPill.textContent = s.runtime_version ? `${rtShort} v${s.runtime_version}` : `${rtShort}: —`;
     if (!_lastRtCheck) renderRuntimeStatus(s.runtime_version || "", "", false);
 
     document.getElementById("prof-s").classList.toggle("active", c.console_profile === "series-s");
@@ -2026,6 +2087,27 @@ Click "Check for Updates" to check for a newer version.</div>
     showToast(t("toastPreset3050"));
   }
 
+  async function applyPresetRtx3050_6gb() {
+    const s = await pywebview.api.apply_rtx_3050_6gb_preset();
+    renderState(s);
+    loadF10Settings();
+    showToast(t("toastPresetRtx3050_6gb"));
+  }
+
+  async function applyPresetRtx30xx_8gb() {
+    const s = await pywebview.api.apply_rtx_30xx_8gb_preset();
+    renderState(s);
+    loadF10Settings();
+    showToast(t("toastPresetRtx30xx_8gb"));
+  }
+
+  async function applyPresetRtx30xx_12gb() {
+    const s = await pywebview.api.apply_rtx_30xx_12gb_preset();
+    renderState(s);
+    loadF10Settings();
+    showToast(t("toastPresetRtx30xx_12gb"));
+  }
+
   async function applyPreset() {
     const s = await pywebview.api.apply_gtx1660s_preset();
     renderState(s);
@@ -2115,19 +2197,22 @@ Click "Check for Updates" to check for a newer version.</div>
     const btn = document.getElementById("btnInstallRuntime");
     const btnRe = document.getElementById("btnReinstallRuntime");
     const rtPill = document.getElementById("runtimeVerPill");
-    if (rtPill && cur) rtPill.textContent = "Larp v" + cur;
+    const rtLabel = (state && state.runtime_label) || ((state && state.config && !state.config.rt_no_rayquery) ? "Refrakus RTX DXR 1.1" : "AURA DXR 1.0");
+    const rtShort = rtLabel.includes("DXR 1.1") ? "RTX" : "AURA";
+    if (rtPill && cur) rtPill.textContent = `${rtShort} v${cur}`;
     if (!box || !btn) return;
     if (latest) _lastRtCheck = true;
+    const prefix = `[${rtLabel}] `;
     if (avail) {
-      box.textContent = t("rtVerAvail")(latest, cur);
+      box.textContent = prefix + t("rtVerAvail")(latest, cur);
       btn.style.display = "inline-block";
       if (btnRe) btnRe.style.display = "none";
     } else if (latest) {
-      box.textContent = t("rtVerUpToDate")(cur || latest, latest);
+      box.textContent = prefix + t("rtVerUpToDate")(cur || latest, latest);
       btn.style.display = "none";
       if (btnRe) btnRe.style.display = "inline-block";
     } else {
-      box.textContent = t("rtVerCurrent")(cur);
+      box.textContent = prefix + t("rtVerCurrent")(cur);
       btn.style.display = "none";
       if (btnRe) btnRe.style.display = "inline-block";
     }

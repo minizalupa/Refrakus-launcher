@@ -4,7 +4,7 @@ use std::io::{Read, Write};
 use std::path::Path;
 use std::process::Command;
 
-use crate::common::{APP_VERSION, DEFAULT_GITHUB_REPO, RUNTIME_ASSET_NAME};
+use crate::common::{APP_VERSION, DEFAULT_GITHUB_REPO, RUNTIME_ASSET_DXR10, RUNTIME_ASSET_DXR11};
 
 #[derive(Debug, Clone, Serialize)]
 pub struct ReleaseItem {
@@ -316,10 +316,19 @@ where
     Ok(())
 }
 
-/// Version of the installed Larp runtime (reads `runtime-version.txt`, falling back to `BUILD.txt`), empty if unknown.
-pub fn read_runtime_version(larp_dir: &str) -> String {
-    let base = Path::new(larp_dir);
-    if let Ok(t) = fs::read_to_string(base.join("runtime-version.txt")) {
+/// Version of the installed runtime for the active RT mode (`dxr10` or `dxr11`), empty if unknown.
+pub fn read_runtime_version(larp_dir: &str, hardware_rt: bool) -> String {
+    let base = if hardware_rt {
+        Path::new(larp_dir).join("runtime-dxr11")
+    } else {
+        Path::new(larp_dir).to_path_buf()
+    };
+    let ver_file = if hardware_rt {
+        "runtime-dxr11-version.txt"
+    } else {
+        "runtime-version.txt"
+    };
+    if let Ok(t) = fs::read_to_string(base.join(ver_file)) {
         if let Some(v) = t.lines().next().map(|l| l.trim().trim_start_matches(['v', 'V']).to_string()) {
             if !v.is_empty() {
                 return v;
@@ -338,22 +347,32 @@ pub fn read_runtime_version(larp_dir: &str) -> String {
     String::new()
 }
 
-pub fn download_larp_runtime<F>(target_dir: &Path, mut on_progress: F) -> Result<(), String>
+pub fn download_larp_runtime<F>(target_dir: &Path, hardware_rt: bool, mut on_progress: F) -> Result<(), String>
 where
     F: FnMut(u32, String),
 {
+    let asset_name = if hardware_rt {
+        RUNTIME_ASSET_DXR11
+    } else {
+        RUNTIME_ASSET_DXR10
+    };
+    let label = if hardware_rt {
+        "Refrakus RTX DXR 1.1"
+    } else {
+        "AURA DXR 1.0"
+    };
     let url = format!(
-        "https://github.com/{DEFAULT_GITHUB_REPO}/releases/latest/download/{RUNTIME_ASSET_NAME}"
+        "https://github.com/{DEFAULT_GITHUB_REPO}/releases/latest/download/{asset_name}"
     );
     let tmp_dir = std::env::temp_dir().join("GTA6Launcher_Runtime");
     fs::create_dir_all(&tmp_dir).map_err(|e| e.to_string())?;
-    let zip_path = tmp_dir.join(RUNTIME_ASSET_NAME);
+    let zip_path = tmp_dir.join(asset_name);
 
-    on_progress(2, "Connecting to GitHub Releases...".to_string());
+    on_progress(2, format!("Connecting to GitHub Releases ({label})..."));
     let resp = ureq::get(&url)
         .set("User-Agent", "GTA6-Launcher")
         .call()
-        .map_err(|e| format!("Download failed: {e}"))?;
+        .map_err(|e| format!("Download failed ({asset_name}): {e}"))?;
 
     let total: u64 = resp
         .header("Content-Length")
@@ -379,13 +398,13 @@ where
                 last_pct = pct;
                 let mb_done = downloaded as f64 / (1024.0 * 1024.0);
                 let mb_tot = total as f64 / (1024.0 * 1024.0);
-                on_progress(pct, format!("Downloading Larp Runtime... {mb_done:.1} / {mb_tot:.1} MB"));
+                on_progress(pct, format!("Downloading {label}... {mb_done:.1} / {mb_tot:.1} MB"));
             }
         }
     }
     drop(file);
 
-    on_progress(88, "Extracting Larp Runtime files...".to_string());
+    on_progress(88, format!("Extracting {label} files..."));
     fs::create_dir_all(target_dir).map_err(|e| e.to_string())?;
     let zf = File::open(&zip_path).map_err(|e| e.to_string())?;
     let mut archive = zip::ZipArchive::new(zf).map_err(|e| format!("Invalid zip: {e}"))?;
@@ -398,7 +417,7 @@ where
         };
         if let Some(first) = rel.components().next() {
             let top = first.as_os_str().to_string_lossy().to_ascii_lowercase();
-            if top == "data" || top == "cache" || top == "logs" {
+            if top == "data" || top == "cache" || top == "cache-dxr11" || top == "logs" {
                 continue;
             }
         }
@@ -414,12 +433,12 @@ where
         }
         if i % 5 == 0 {
             let pct = (88 + ((i + 1) * 12) / count).min(99) as u32;
-            on_progress(pct, "Extracting Larp Runtime files...".to_string());
+            on_progress(pct, format!("Extracting {label} files..."));
         }
     }
 
     let _ = fs::remove_file(&zip_path);
-    on_progress(100, "NVIDIA Larp Runtime installed!".to_string());
+    on_progress(100, format!("{label} installed!"));
     Ok(())
 }
 

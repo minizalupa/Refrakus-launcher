@@ -226,6 +226,8 @@ pub struct LauncherConfig {
     pub motion_blur: String,
     #[serde(default = "default_prompts_style")]
     pub prompts_style: String,
+    #[serde(default = "default_shader_heap_mb")]
+    pub shader_heap_mb: u32,
     pub lighting_v2_migrated: bool,
     pub aura_xess_migrated: bool,
     #[serde(default)]
@@ -239,6 +241,10 @@ pub struct LauncherConfig {
 
 fn default_prompts_style() -> String {
     "auto".to_string()
+}
+
+fn default_shader_heap_mb() -> u32 {
+    1024
 }
 
 impl Default for LauncherConfig {
@@ -271,6 +277,7 @@ impl Default for LauncherConfig {
             reflex: "default".to_string(),
             motion_blur: "off".to_string(),
             prompts_style: default_prompts_style(),
+            shader_heap_mb: default_shader_heap_mb(),
             lighting_v2_migrated: true,
             aura_xess_migrated: true,
             gtx1660s_v20_migrated: true,
@@ -283,6 +290,145 @@ impl Default for LauncherConfig {
 }
 
 impl LauncherConfig {
+    pub fn hardware_rt(&self) -> bool {
+        !self.rt_no_rayquery
+    }
+
+    pub fn runtime_dir_for(&self) -> PathBuf {
+        let base = PathBuf::from(&self.larp_dir);
+        if self.hardware_rt() {
+            base.join("runtime-dxr11")
+        } else {
+            base
+        }
+    }
+
+    pub fn runtime_exe_for(&self) -> PathBuf {
+        let bin_dir = self.runtime_dir_for().join("bin");
+        if self.hardware_rt() {
+            #[cfg(windows)]
+            {
+                bin_dir.join("refrakus-rtx.exe")
+            }
+            #[cfg(not(windows))]
+            {
+                let native = bin_dir.join("refrakus-rtx");
+                if native.is_file() { native } else { bin_dir.join("refrakus-rtx.exe") }
+            }
+        } else {
+            #[cfg(windows)]
+            {
+                let custom = bin_dir.join("refrakus.exe");
+                if custom.is_file() { custom } else { bin_dir.join("larp.exe") }
+            }
+            #[cfg(not(windows))]
+            {
+                let native = bin_dir.join("refrakus");
+                let custom = bin_dir.join("refrakus.exe");
+                let legacy = bin_dir.join("larp");
+                if native.is_file() {
+                    native
+                } else if custom.is_file() {
+                    custom
+                } else if legacy.is_file() {
+                    legacy
+                } else {
+                    bin_dir.join("larp.exe")
+                }
+            }
+        }
+    }
+
+    pub fn apply_rtx_3050_6gb_preset(&mut self) {
+        self.console_profile = "series-s".to_string();
+        self.skip_intro = true;
+        self.rt_no_rayquery = false;
+        self.low_vram = true;
+        self.potato_mode = false;
+        self.ambient_strength = 0.0;
+        self.dyn_lod_enabled = false;
+        self.pace_fps = 0;
+        self.highlight_compress = 0.0;
+        self.shadow_lift = 0.0;
+        self.pipeline_wait_ms = 12;
+        self.frame_rate = "60".to_string();
+        self.stream_budget = "1800".to_string();
+        self.card_budget = "default".to_string();
+        self.resolution = "1920x1080".to_string();
+        self.texture_detail = "1 level down".to_string();
+        self.upscaler = "dlss".to_string();
+        self.upscaler_mode = "balanced".to_string();
+        self.frame_generation = "off".to_string();
+        self.frame_generator = "default".to_string();
+        self.reflex = "boost".to_string();
+        self.motion_blur = "off".to_string();
+        self.shader_heap_mb = 1024;
+        self.lighting_v2_migrated = true;
+        self.aura_xess_migrated = true;
+        self.gtx1660s_v20_migrated = true;
+        self.gta5_controls_v21_migrated = true;
+    }
+
+    pub fn apply_rtx_30xx_8gb_preset(&mut self) {
+        self.console_profile = "series-s".to_string();
+        self.skip_intro = true;
+        self.rt_no_rayquery = false;
+        self.low_vram = false;
+        self.potato_mode = false;
+        self.ambient_strength = 0.0;
+        self.dyn_lod_enabled = false;
+        self.pace_fps = 0;
+        self.highlight_compress = 0.0;
+        self.shadow_lift = 0.0;
+        self.pipeline_wait_ms = 12;
+        self.frame_rate = "60".to_string();
+        self.stream_budget = "3000".to_string();
+        self.card_budget = "default".to_string();
+        self.resolution = "1920x1080".to_string();
+        self.texture_detail = "default".to_string();
+        self.upscaler = "dlss".to_string();
+        self.upscaler_mode = "quality".to_string();
+        self.frame_generation = "off".to_string();
+        self.frame_generator = "default".to_string();
+        self.reflex = "boost".to_string();
+        self.motion_blur = "off".to_string();
+        self.shader_heap_mb = 1024;
+        self.lighting_v2_migrated = true;
+        self.aura_xess_migrated = true;
+        self.gtx1660s_v20_migrated = true;
+        self.gta5_controls_v21_migrated = true;
+    }
+
+    pub fn apply_rtx_30xx_12gb_preset(&mut self) {
+        self.console_profile = "series-x".to_string();
+        self.skip_intro = true;
+        self.rt_no_rayquery = false;
+        self.low_vram = false;
+        self.potato_mode = false;
+        self.ambient_strength = 0.0;
+        self.dyn_lod_enabled = false;
+        self.pace_fps = 0;
+        self.highlight_compress = 0.0;
+        self.shadow_lift = 0.0;
+        self.pipeline_wait_ms = 12;
+        self.frame_rate = "60".to_string();
+        self.stream_budget = "4200".to_string();
+        self.card_budget = "default".to_string();
+        self.resolution = "1920x1080".to_string();
+        self.texture_detail = "default".to_string();
+        self.upscaler = "dlss".to_string();
+        self.upscaler_mode = "quality".to_string();
+        self.frame_generation = "off".to_string();
+        self.frame_generator = "default".to_string();
+        self.reflex = "boost".to_string();
+        self.motion_blur = "off".to_string();
+        self.shader_heap_mb = 2048;
+        self.lighting_v2_migrated = true;
+        self.aura_xess_migrated = true;
+        self.gtx1660s_v20_migrated = true;
+        self.gta5_controls_v21_migrated = true;
+    }
+
     pub fn apply_rtx3050_4gb_preset(&mut self) {
         self.console_profile = "series-s".to_string();
         self.skip_intro = true;
@@ -390,11 +536,18 @@ impl LauncherConfig {
     }
 
     pub fn apply_auto_detect(&mut self, gpu: &GpuInfo) {
-        if gpu.supports_dxr11 && gpu.vram_mb <= 4600 {
-            // RTX 3050 4 GB / RTX 2050 4 GB
-            self.apply_rtx3050_4gb_preset();
-            self.upscaler = if gpu.is_nvidia { "dlss" } else { "fsr" }.to_string();
-            self.reflex = if gpu.is_nvidia { "boost" } else { "default" }.to_string();
+        if gpu.supports_dxr11 {
+            if gpu.vram_mb < 7168 {
+                self.apply_rtx_3050_6gb_preset();
+            } else if gpu.vram_mb < 11264 {
+                self.apply_rtx_30xx_8gb_preset();
+            } else {
+                self.apply_rtx_30xx_12gb_preset();
+            }
+            if !gpu.is_nvidia {
+                self.upscaler = "fsr".to_string();
+                self.reflex = "default".to_string();
+            }
             return;
         }
         if !gpu.supports_dxr11 && gpu.vram_mb <= 4600 {
@@ -608,27 +761,7 @@ pub fn save_config(cfg: &LauncherConfig) {
 }
 
 pub fn validate_paths(cfg: &LauncherConfig) -> PathsStatus {
-    let bin_dir = Path::new(&cfg.larp_dir).join("bin");
-    #[cfg(windows)]
-    let larp_exe = {
-        let custom = bin_dir.join("refrakus.exe");
-        if custom.is_file() { custom } else { bin_dir.join("larp.exe") }
-    };
-    #[cfg(not(windows))]
-    let larp_exe = {
-        let native = bin_dir.join("refrakus");
-        let custom = bin_dir.join("refrakus.exe");
-        let legacy = bin_dir.join("larp");
-        if native.is_file() {
-            native
-        } else if custom.is_file() {
-            custom
-        } else if legacy.is_file() {
-            legacy
-        } else {
-            bin_dir.join("larp.exe")
-        }
-    };
+    let larp_exe = cfg.runtime_exe_for();
     let game_exe = Path::new(&cfg.game_dir).join("game_scarlett_master.exe");
     PathsStatus {
         larp_ok: larp_exe.is_file(),
@@ -772,6 +905,26 @@ pub fn apply_gtx1660s_ini_preset(cfg: &LauncherConfig) {
     let _ = fs::write(&menu_style_path, "display_mode = borderless\r\n");
 }
 
+pub fn rt_cache_dir(larp_dir: &Path, hardware_rt: bool) -> PathBuf {
+    if hardware_rt {
+        larp_dir.join("cache-dxr11")
+    } else {
+        larp_dir.join("cache")
+    }
+}
+
+/// Ensures DXR 1.0 (GTX 16xx) and DXR 1.1 (RTX) never share compiled pipeline caches.
+pub fn prepare_rt_cache(larp_dir: &Path, hardware_rt: bool) -> PathBuf {
+    let data_dir = larp_dir.join("data");
+    let _ = fs::create_dir_all(&data_dir);
+    let marker = data_dir.join("last-rt-mode.txt");
+    let mode_str = if hardware_rt { "dxr11" } else { "dxr10" };
+    let target_cache = rt_cache_dir(larp_dir, hardware_rt);
+    let _ = fs::write(&marker, mode_str);
+    let _ = fs::create_dir_all(&target_cache);
+    target_cache
+}
+
 pub fn sync_larp_files(cfg: &LauncherConfig) {
     let larp_dir = Path::new(&cfg.larp_dir);
     if !larp_dir.is_dir() {
@@ -783,11 +936,17 @@ pub fn sync_larp_files(cfg: &LauncherConfig) {
         let _ = fs::write(larp_dir.join("game-dir.txt"), format!("{}\n", cfg.game_dir.trim()));
     }
 
-    // 2. options.ini
+    // 2. options.ini (only keys actually supported by options.ini)
     let options_path = larp_dir.join("options.ini");
     if let Ok(mut txt) = fs::read_to_string(&options_path) {
         txt = upsert_ini_key(&txt, "", "frame_rate", &cfg.frame_rate);
         txt = upsert_ini_key(&txt, "", "stream_budget", &cfg.stream_budget);
+        if cfg.hardware_rt() {
+            txt = upsert_ini_key(&txt, "", "voxel_grid", "off");
+            txt = upsert_ini_key(&txt, "", "texture_hold", "off");
+            txt = upsert_ini_key(&txt, "", "unmap_evict", "off");
+            txt = upsert_ini_key(&txt, "", "copy_budget", "off");
+        }
         let _ = fs::write(&options_path, txt);
     }
 
