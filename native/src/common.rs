@@ -1,4 +1,4 @@
-pub const APP_NAME: &str = "GTA VI Launcher";
+pub const APP_NAME: &str = "Refrakus Launcher";
 pub const APP_VERSION: &str = "1.0.24";
 pub const DEFAULT_GITHUB_REPO: &str = "minizalupa/gta6-launcher";
 pub const RUNTIME_ASSET_DXR10: &str = "LarpRuntime_NVIDIA.zip";
@@ -18,9 +18,9 @@ pub fn webview_data_dir() -> std::path::PathBuf {
                 .unwrap_or_else(|_| std::env::temp_dir())
         });
     #[cfg(windows)]
-    let dir = base.join("GTA6-Launcher").join("WebView2");
+    let dir = base.join("Refrakus-Launcher").join("WebView2");
     #[cfg(not(windows))]
-    let dir = base.join("GTA6-Launcher").join("webview");
+    let dir = base.join("Refrakus-Launcher").join("webview");
     let _ = std::fs::create_dir_all(&dir);
     dir
 }

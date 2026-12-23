@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>GTA VI Launcher</title>
+<title>Refrakus Launcher</title>
 <style>
   :root {
     --pink: #ff3e9d;
@@ -39,7 +39,7 @@
   .hero-bg {
     position: fixed;
     inset: 0;
-    background: url("../assets/hero.jpg") center center / cover no-repeat;
+    background: url("../assets/banner.jpg") center center / cover no-repeat;
     transform: scale(1.02);
     z-index: 0;
   }
@@ -724,7 +724,7 @@
   .ub-btn-sec:hover {
     background: rgba(255, 255, 255, 0.14);
   }
-  /* === Enhanced Vice City Glass & Smooth Motion Polish === */
+  /* === Enhanced Glass & Smooth Motion Polish === */
   @keyframes heroDrift {
     0% { transform: scale(1.03) translate3d(0, 0, 0); }
     50% { transform: scale(1.07) translate3d(-1.2%, -0.8%, 0); }
@@ -897,7 +897,7 @@
     <div class="titlebar">
       <div class="titlebar-left pywebview-drag-region">
         <img src="../assets/icon.png" class="brand-icon" alt="VI" />
-        <span class="brand-name">Grand Theft Auto VI Launcher</span>
+        <span class="brand-name">Refrakus Launcher</span>
         <span class="ver-pill" id="versionPill">v1.0.23</span>
         <span class="ver-pill-rt" id="runtimeVerPill">Larp: —</span>
       </div>
@@ -958,8 +958,8 @@
 
           <div class="hero-header">
             <h2 class="home-page-title" data-i18n="navHome">Home</h2>
-            <div class="eyebrow" id="homeRuntimeEyebrow">● VICE CITY · AURA DXR 1.0</div>
-            <h1 class="hero-title">GRAND THEFT AUTO VI</h1>
+            <div class="eyebrow" id="homeRuntimeEyebrow">● REFRAKUS · AURA DXR 1.0</div>
+            <h1 class="hero-title">REFRAKUS LAUNCHER</h1>
             <p class="hero-sub" data-i18n="heroSub">
               Custom launcher for Larp optimized for NVIDIA GTX 1660 Super (DXR 1.0 RT fallback without black shadows) with silent background Discord Rich Presence.
             </p>
@@ -1292,7 +1292,7 @@
             </div>
 
             <div class="field" style="margin-bottom:14px;">
-              <label><span data-i18n="lblGameDir">GTA 6 Folder (contains game_scarlett_master.exe)</span> <span id="gameStatus"></span></label>
+              <label><span data-i18n="lblGameDir">App Folder (contains game_scarlett_master.exe)</span> <span id="gameStatus"></span></label>
               <div class="path-row">
                 <input type="text" id="cfgGameDir" />
                 <button class="btn-sec" onclick="browse('game')" data-i18n="btnBrowse">Browse...</button>
@@ -1314,7 +1314,7 @@
             <div class="toggle-row">
               <div>
                 <div style="font-size:14px; font-weight:700;" data-i18n="rpcTitle">Show Discord status while playing</div>
-                <div style="font-size:12px; color:var(--muted);" data-i18n="rpcDesc">Runs silently in the background and closes automatically when GTA 6 exits</div>
+                <div style="font-size:12px; color:var(--muted);" data-i18n="rpcDesc">Runs silently in the background and closes automatically when the app exits</div>
               </div>
               <label class="switch">
                 <input type="checkbox" id="cfgDiscordRpc" onchange="document.getElementById('qDiscordRpc').checked = this.checked" />
@@ -1326,7 +1326,7 @@
               <img src="../assets/icon.png" alt="VI" />
               <div class="discord-meta">
                 <div class="discord-playing" data-i18n="rpcPlaying">Playing</div>
-                <div class="discord-game">Grand Theft Auto VI</div>
+                <div class="discord-game">Refrakus</div>
                 <div class="discord-time" data-i18n="rpcTime">00:12 elapsed · clean status without extra subtitle</div>
               </div>
             </div>
@@ -1461,12 +1461,12 @@ Click "Check for Updates" to check for a newer version.</div>
       lblPromptsStyle: "On-Screen Button Prompts",
       setPathsPanel: "File Locations",
       lblLarpDir: "Larp Folder (contains bin\\larp.exe)",
-      lblGameDir: "GTA 6 Folder (contains game_scarlett_master.exe)",
+      lblGameDir: "App Folder (contains game_scarlett_master.exe)",
       btnBrowse: "Browse...",
       btnOpen: "Open",
       btnLogs: "Open Logs Folder (play.log)",
       rpcTitle: "Show Discord status while playing",
-      rpcDesc: "Runs silently in the background and closes automatically when GTA 6 exits",
+      rpcDesc: "Runs silently in the background and closes automatically when the app exits",
       rpcPlaying: "Playing",
       rpcTime: "00:12 elapsed · clean status without extra subtitle",
       updTitle: "Updates",
@@ -1487,9 +1487,9 @@ Click "Check for Updates" to check for a newer version.</div>
       stRunning: "Game Running",
       stSetPaths: "Check Game Paths",
       dockReady: "Ready to launch",
-      dockRunning: "GTA VI is running (Discord RPC active)",
-      dockRunningNoRpc: "GTA VI is running",
-      dockBadPaths: "Verify Larp & GTA 6 folders in Settings & Paths",
+      dockRunning: "App is running (Discord RPC active)",
+      dockRunningNoRpc: "App is running",
+      dockBadPaths: "Verify Larp & App folders in Settings & Paths",
       larpOk: "✓ larp.exe found",
       larpErr: "✕ larp.exe not found",
       gameOk: "✓ game_scarlett_master.exe found",
@@ -1511,9 +1511,9 @@ Click "Check for Updates" to check for a newer version.</div>
       toastAutoDetect: (g) => `Auto-configured for ${g}`,
       gpuDetectedPrefix: "Detected GPU",
       toastPath: "Path updated",
-      toastLaunching: "Launching GTA VI...",
+      toastLaunching: "Launching...",
       toastStopping: "Stopping game process...",
-      toastClosed: "GTA VI closed · Discord RPC stopped",
+      toastClosed: "Closed · Discord RPC stopped",
       updChecking: "Checking GitHub Releases...",
       updUpToDate: (v) => `You are up to date (v${v}).`,
       updAvail: (lat, cur, notes) => `New version available: v${lat} (current: v${cur})\n\nRelease notes:\n${notes}`,
@@ -1609,12 +1609,12 @@ Click "Check for Updates" to check for a newer version.</div>
       lblPromptsStyle: "Иконки кнопок на экране",
       setPathsPanel: "Расположение файлов",
       lblLarpDir: "Папка Larp (где лежит bin\\larp.exe)",
-      lblGameDir: "Папка GTA 6 (где лежит game_scarlett_master.exe)",
+      lblGameDir: "Папка приложения (где лежит game_scarlett_master.exe)",
       btnBrowse: "Обзор...",
       btnOpen: "Открыть",
       btnLogs: "Открыть папку логов (play.log)",
       rpcTitle: "Показывать статус в Discord во время игры",
-      rpcDesc: "Работает полностью скрыто в фоне и сам выключается при закрытии GTA 6",
+      rpcDesc: "Работает полностью скрыто в фоне и сам выключается при закрытии приложения",
       rpcPlaying: "Играет в",
       rpcTime: "00:12 прошло · без лишней надписи снизу",
       updTitle: "Обновления",
@@ -1635,9 +1635,9 @@ Click "Check for Updates" to check for a newer version.</div>
       stRunning: "Игра запущена",
       stSetPaths: "Укажи пути к игре",
       dockReady: "Готово к запуску",
-      dockRunning: "GTA VI сейчас работает (Discord RPC активен)",
-      dockRunningNoRpc: "GTA VI сейчас работает",
-      dockBadPaths: "Проверь папки Larp и GTA 6 во вкладке «Настройки и пути»",
+      dockRunning: "Приложение сейчас работает (Discord RPC активен)",
+      dockRunningNoRpc: "Приложение сейчас работает",
+      dockBadPaths: "Проверь папки Larp и приложения во вкладке «Настройки и пути»",
       larpOk: "✓ larp.exe найден",
       larpErr: "✕ larp.exe не найден",
       gameOk: "✓ game_scarlett_master.exe найден",
@@ -1656,9 +1656,9 @@ Click "Check for Updates" to check for a newer version.</div>
       toastAutoDetect: (g) => `Графика настроена под ${g}`,
       gpuDetectedPrefix: "Видеокарта",
       toastPath: "Путь обновлён",
-      toastLaunching: "Запускаю GTA VI...",
+      toastLaunching: "Запускаю...",
       toastStopping: "Останавливаю процесс игры...",
-      toastClosed: "GTA VI закрыта · Discord RPC остановлен",
+      toastClosed: "Закрыто · Discord RPC остановлен",
       updChecking: "Проверяю GitHub Releases...",
       updUpToDate: (v) => `У тебя установлена последняя версия (v${v}).`,
       updAvail: (lat, cur, notes) => `Доступна новая версия: v${lat} (у тебя v${cur})\n\nЧто нового:\n${notes}`,
@@ -1905,7 +1905,7 @@ Click "Check for Updates" to check for a newer version.</div>
 
     const rtLabel = s.runtime_label || (c.rt_no_rayquery ? "AURA DXR 1.0" : "Refrakus RTX DXR 1.1");
     const homeEyebrow = document.getElementById("homeRuntimeEyebrow");
-    if (homeEyebrow) homeEyebrow.textContent = `● VICE CITY · ${rtLabel.toUpperCase()}`;
+    if (homeEyebrow) homeEyebrow.textContent = `● REFRAKUS · ${rtLabel.toUpperCase()}`;
     const pathsBadge = document.getElementById("pathsRuntimeBadge");
     if (pathsBadge) pathsBadge.textContent = `${lang === "ru" ? "Активный рантайм" : "Active runtime"}: ${rtLabel}`;
     document.getElementById("dockMeta").textContent =

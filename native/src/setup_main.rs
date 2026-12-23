@@ -36,14 +36,14 @@ const CREATE_NO_WINDOW: u32 = 0x08000000;
 
 #[cfg(not(windows))]
 pub fn run() {
-    eprintln!("GTA6Launcher_Setup is Windows-only; run GTA6Launcher directly on Linux.");
+    eprintln!("RefrakusLauncher_Setup is Windows-only; run RefrakusLauncher directly on Linux.");
 }
 
 #[cfg(windows)]
 mod win_setup {
 use super::*;
 const INSTALLER_HTML: &[u8] = include_bytes!("../../ui/installer.html");
-const HERO_JPG: &[u8] = include_bytes!("../../assets/hero.jpg");
+const BANNER_JPG: &[u8] = include_bytes!("../../assets/banner.jpg");
 const ICON_PNG: &[u8] = include_bytes!("../../assets/icon.png");
 const PAYLOAD_ZIP: &[u8] = include_bytes!("../../payload.zip");
 
@@ -76,7 +76,7 @@ fn get_desktop_dir() -> PathBuf {
 fn default_install_dir() -> PathBuf {
     // Reuse previous installation path if already installed
     let hkcu = RegKey::predef(HKEY_CURRENT_USER);
-    if let Ok(key) = hkcu.open_subkey(r"Software\Microsoft\Windows\CurrentVersion\Uninstall\GTA6Launcher") {
+    if let Ok(key) = hkcu.open_subkey(r"Software\Microsoft\Windows\CurrentVersion\Uninstall\RefrakusLauncher") {
         if let Ok(prev) = key.get_value::<String, _>("InstallLocation") {
             let trimmed = prev.trim();
             if !trimmed.is_empty() {
@@ -85,7 +85,7 @@ fn default_install_dir() -> PathBuf {
         }
     }
     let local = std::env::var("LOCALAPPDATA").unwrap_or_else(|_| ".".to_string());
-    PathBuf::from(local).join("GTA6-Launcher")
+    PathBuf::from(local).join("Refrakus-Launcher")
 }
 
 fn start_menu_lnk() -> PathBuf {
@@ -95,7 +95,7 @@ fn start_menu_lnk() -> PathBuf {
         .join("Windows")
         .join("Start Menu")
         .join("Programs")
-        .join("GTA VI Launcher.lnk")
+        .join("Refrakus Launcher.lnk")
 }
 
 fn create_shortcut(lnk_path: &Path, target: &Path, icon: &Path, work_dir: &Path) {
@@ -109,7 +109,7 @@ fn create_shortcut(lnk_path: &Path, target: &Path, icon: &Path, work_dir: &Path)
          $s.TargetPath = '{}'; \
          $s.WorkingDirectory = '{}'; \
          $s.IconLocation = '{},0'; \
-         $s.Description = 'GTA VI Launcher (NVIDIA Larp Edition)'; \
+         $s.Description = 'Refrakus Launcher (NVIDIA Larp Edition)'; \
          $s.Save()",
         esc(lnk_path),
         esc(target),
@@ -125,18 +125,18 @@ fn create_shortcut(lnk_path: &Path, target: &Path, icon: &Path, work_dir: &Path)
 fn register_uninstaller(install_dir: &Path, icon_path: &Path) {
     let uninst_bat = install_dir.join("uninstall.bat");
     let desktop_dir = get_desktop_dir();
-    let desktop_exe = desktop_dir.join("GTA6Launcher.exe");
-    let desktop_lnk = desktop_dir.join("GTA VI Launcher.lnk");
+    let desktop_exe = desktop_dir.join("RefrakusLauncher.exe");
+    let desktop_lnk = desktop_dir.join("Refrakus Launcher.lnk");
     let start_lnk = start_menu_lnk();
 
     let bat = format!(
         "@echo off\r\n\
-         taskkill /f /im GTA6Launcher.exe >nul 2>&1\r\n\
+         taskkill /f /im RefrakusLauncher.exe >nul 2>&1\r\n\
          timeout /t 1 /nobreak >nul\r\n\
          del /f /q \"{}\" >nul 2>&1\r\n\
          del /f /q \"{}\" >nul 2>&1\r\n\
          del /f /q \"{}\" >nul 2>&1\r\n\
-         reg delete \"HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\GTA6Launcher\" /f >nul 2>&1\r\n\
+         reg delete \"HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\RefrakusLauncher\" /f >nul 2>&1\r\n\
          start \"\" /min cmd /c \"timeout /t 2 /nobreak >nul & rmdir /s /q \"{}\"\"\r\n",
         desktop_exe.display(),
         desktop_lnk.display(),
@@ -146,7 +146,7 @@ fn register_uninstaller(install_dir: &Path, icon_path: &Path) {
     let _ = fs::write(&uninst_bat, bat);
 
     let hkcu = RegKey::predef(HKEY_CURRENT_USER);
-    if let Ok((key, _)) = hkcu.create_subkey(r"Software\Microsoft\Windows\CurrentVersion\Uninstall\GTA6Launcher") {
+    if let Ok((key, _)) = hkcu.create_subkey(r"Software\Microsoft\Windows\CurrentVersion\Uninstall\RefrakusLauncher") {
         let _ = key.set_value("DisplayName", &APP_NAME);
         let _ = key.set_value("DisplayVersion", &APP_VERSION);
         let _ = key.set_value("Publisher", &"@refrakus");
@@ -213,11 +213,11 @@ pub fn run() {
 
     let webview = WebViewBuilder::with_web_context(&mut web_context)
         .with_initialization_script(IPC_BRIDGE_JS)
-        .with_custom_protocol("gta6".into(), |_webview_id, request| {
+        .with_custom_protocol("refrakus".into(), |_webview_id, request| {
             let path = request.uri().path();
             let (bytes, mime): (&[u8], &str) = match path {
                 "/ui/installer.html" | "/" | "/installer.html" => (INSTALLER_HTML, "text/html; charset=utf-8"),
-                "/assets/hero.jpg" => (HERO_JPG, "image/jpeg"),
+                "/assets/banner.jpg" => (BANNER_JPG, "image/jpeg"),
                 "/assets/icon.png" => (ICON_PNG, "image/png"),
                 _ => (b"Not found", "text/plain"),
             };
@@ -259,13 +259,13 @@ pub fn run() {
                             d = d.set_directory(&cur);
                         }
                         if let Some(p) = d.pick_folder() {
-                            // Never nest GTA6-Launcher\GTA6-Launcher if already pointing to the install folder
+                            // Never nest Refrakus-Launcher\Refrakus-Launcher if already pointing to the install folder
                             let already_same = p
                                 .file_name()
-                                .map(|n| n.to_string_lossy().eq_ignore_ascii_case("GTA6-Launcher"))
+                                .map(|n| n.to_string_lossy().eq_ignore_ascii_case("Refrakus-Launcher"))
                                 .unwrap_or(false)
-                                || p.join("GTA6Launcher.exe").is_file();
-                            let target = if already_same { p } else { p.join("GTA6-Launcher") };
+                                || p.join("RefrakusLauncher.exe").is_file();
+                            let target = if already_same { p } else { p.join("Refrakus-Launcher") };
                             resolve_js(&px, msg.id, true, json!({ "cancelled": false, "path": target.to_string_lossy().to_string() }));
                         } else {
                             resolve_js(&px, msg.id, true, json!({ "cancelled": true }));
@@ -292,7 +292,7 @@ pub fn run() {
                         let res: Result<PathBuf, String> = (|| {
                             emit_js(&px, "onInstallProgress", json!({ "percent": 12, "text": "Closing running launcher instance (if open)..." }));
                             let _ = Command::new("taskkill")
-                                .args(["/f", "/im", "GTA6Launcher.exe"])
+                                .args(["/f", "/im", "RefrakusLauncher.exe"])
                                 .creation_flags(CREATE_NO_WINDOW)
                                 .status();
                             thread::sleep(Duration::from_millis(300));
@@ -300,7 +300,7 @@ pub fn run() {
                             emit_js(&px, "onInstallProgress", json!({ "percent": 28, "text": format!("Creating folder {}...", install_dir.display()) }));
                             fs::create_dir_all(&install_dir).map_err(|e| e.to_string())?;
 
-                            emit_js(&px, "onInstallProgress", json!({ "percent": 52, "text": "Extracting GTA VI Launcher..." }));
+                            emit_js(&px, "onInstallProgress", json!({ "percent": 52, "text": "Extracting Refrakus Launcher..." }));
                             let mut archive = zip::ZipArchive::new(Cursor::new(PAYLOAD_ZIP)).map_err(|e| e.to_string())?;
                             for i in 0..archive.len() {
                                 let mut entry = archive.by_index(i).map_err(|e| e.to_string())?;
@@ -319,12 +319,12 @@ pub fn run() {
                                 }
                             }
 
-                            let exe_path = install_dir.join("GTA6Launcher.exe");
+                            let exe_path = install_dir.join("RefrakusLauncher.exe");
                             let icon_path = install_dir.join("icon.ico");
 
-                            emit_js(&px, "onInstallProgress", json!({ "percent": 78, "text": "Placing GTA6Launcher.exe on Desktop & Start Menu..." }));
+                            emit_js(&px, "onInstallProgress", json!({ "percent": 78, "text": "Placing RefrakusLauncher.exe on Desktop & Start Menu..." }));
                             if make_desktop {
-                                let desktop_exe = get_desktop_dir().join("GTA6Launcher.exe");
+                                let desktop_exe = get_desktop_dir().join("RefrakusLauncher.exe");
                                 if let Some(p) = desktop_exe.parent() {
                                     let _ = fs::create_dir_all(p);
                                 }
@@ -371,7 +371,7 @@ pub fn run() {
                 }
             }
         })
-        .with_url("http://gta6.localhost/ui/installer.html")
+        .with_url("http://refrakus.localhost/ui/installer.html")
         .build(&window)
         .expect("Failed to initialize WebView2");
 

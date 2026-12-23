@@ -102,7 +102,7 @@ mod win_brand {
             let mut ctx = BrandCtx {
                 pid,
                 hwnd: 0,
-                title: "Grand Theft Auto VI\0".encode_utf16().collect(),
+                title: "Refrakus\0".encode_utf16().collect(),
                 icon_big,
                 icon_small,
                 applied: false,
@@ -140,7 +140,7 @@ fn spawn_window_branding(_pid: u32, _icon_path: PathBuf) {}
 
 const INDEX_HTML: &[u8] = include_bytes!("../../ui/index.html");
 const SPLASH_HTML: &[u8] = include_bytes!("../../ui/splash.html");
-const HERO_JPG: &[u8] = include_bytes!("../../assets/hero.jpg");
+const BANNER_JPG: &[u8] = include_bytes!("../../assets/banner.jpg");
 const ICON_PNG: &[u8] = include_bytes!("../../assets/icon.png");
 const ICON_ICO: &[u8] = include_bytes!("../../assets/icon.ico");
 
@@ -440,7 +440,7 @@ fn handle_ipc(state: Arc<AppState>, proxy: EventLoopProxy<UserEvent>, msg: IpcMe
                     }
                 }
                 if state.is_game_running() {
-                    json!({ "ok": false, "error": "GTA VI is already running." })
+                    json!({ "ok": false, "error": "Application is already running." })
                 } else {
                     let cfg = state.cfg.lock().unwrap().clone();
                     let paths = validate_paths(&cfg);
@@ -547,7 +547,7 @@ fn handle_ipc(state: Arc<AppState>, proxy: EventLoopProxy<UserEvent>, msg: IpcMe
                         cmd.env("LARP_PROMPTS", prompts_val);
                         cmd.env("LARP_TRAINER", "1");
                         cmd.env("LARP_PIPELINE_WAIT_MS", cfg.pipeline_wait_ms.to_string());
-                        cmd.env("LARP_WINDOW_TITLE", "Grand Theft Auto VI");
+                        cmd.env("LARP_WINDOW_TITLE", "Refrakus");
                         cmd.env(
                             "LARP_OVERLAY_THEME",
                             "bg=#0d0818;bg-elevated=#160f29;surface=#1f1638;surface-hover=#2d1f52;border=#432c75;border-strong=#ff4d94;fg=#f7f2ff;fg-muted=#bbaae0;fg-subtle=#7c6aa6;accent=#ff4d94;ok=#00e5c3;warn=#ffbe42;danger=#ff4769",
@@ -885,7 +885,7 @@ fn handle_ipc(state: Arc<AppState>, proxy: EventLoopProxy<UserEvent>, msg: IpcMe
 
             "install_larp_runtime" => {
                 if state.is_game_running() {
-                    json!({ "ok": false, "error": "Close GTA VI before updating Larp Runtime." })
+                    json!({ "ok": false, "error": "Close the running application before updating Larp Runtime." })
                 } else {
                     let cfg_snap = state.cfg.lock().unwrap().clone();
                     let cur_dir = cfg_snap.larp_dir.trim().to_string();
@@ -896,7 +896,7 @@ fn handle_ipc(state: Arc<AppState>, proxy: EventLoopProxy<UserEvent>, msg: IpcMe
                         std::env::current_exe()
                             .ok()
                             .and_then(|p| p.parent().map(|d| d.join("Larp")))
-                            .unwrap_or_else(|| PathBuf::from(r"C:\GTA6_Emu\larp-runtime\x\Larp"))
+                            .unwrap_or_else(|| PathBuf::from(r"C:\Games\Larp"))
                     };
                     let install_dir = if hardware_rt {
                         base_dir.join("runtime-dxr11")
@@ -972,11 +972,11 @@ fn main() {
 
     let webview = WebViewBuilder::with_web_context(&mut web_context)
         .with_initialization_script(IPC_BRIDGE_JS)
-        .with_custom_protocol("gta6".into(), |_webview_id, request| {
+        .with_custom_protocol("refrakus".into(), |_webview_id, request| {
             let path = request.uri().path();
             let (bytes, mime): (&[u8], &str) = match path {
                 "/ui/index.html" | "/" | "/index.html" => (INDEX_HTML, "text/html; charset=utf-8"),
-                "/assets/hero.jpg" => (HERO_JPG, "image/jpeg"),
+                "/assets/banner.jpg" => (BANNER_JPG, "image/jpeg"),
                 "/assets/icon.png" => (ICON_PNG, "image/png"),
                 _ => (b"Not found", "text/plain"),
             };
@@ -990,7 +990,7 @@ fn main() {
                 handle_ipc(Arc::clone(&state_ipc), proxy_ipc.clone(), msg);
             }
         })
-        .with_url("http://gta6.localhost/ui/index.html")
+        .with_url("http://refrakus.localhost/ui/index.html")
         .build(&window)
         .expect("Failed to initialize WebView2");
 
@@ -1037,7 +1037,7 @@ fn main() {
             Event::UserEvent(UserEvent::ShowSplash) => {
                 if splash_holder.is_none() {
                     let mut swb = WindowBuilder::new()
-                        .with_title("Grand Theft Auto VI")
+                        .with_title("Refrakus")
                         .with_inner_size(LogicalSize::new(1120.0, 630.0))
                         .with_decorations(false)
                         .with_resizable(false)
@@ -1057,9 +1057,9 @@ fn main() {
                         }
                         let px_close = proxy_loop.clone();
                         if let Ok(swv) = WebViewBuilder::with_web_context(&mut splash_ctx)
-                            .with_custom_protocol("gta6splash".into(), |_id, req| {
+                            .with_custom_protocol("refrakussplash".into(), |_id, req| {
                                 let (bytes, mime): (&[u8], &str) = match req.uri().path() {
-                                    "/assets/hero.jpg" => (HERO_JPG, "image/jpeg"),
+                                    "/assets/banner.jpg" => (BANNER_JPG, "image/jpeg"),
                                     _ => (SPLASH_HTML, "text/html; charset=utf-8"),
                                 };
                                 Response::builder()
@@ -1070,7 +1070,7 @@ fn main() {
                             .with_ipc_handler(move |_| {
                                 let _ = px_close.send_event(UserEvent::CloseSplash);
                             })
-                            .with_url("http://gta6splash.localhost/ui/splash.html")
+                            .with_url("http://refrakussplash.localhost/ui/splash.html")
                             .build(&sw)
                         {
                             splash_holder = Some((sw, swv));

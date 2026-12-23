@@ -121,17 +121,17 @@ pub fn detect_primary_gpu() -> GpuInfo {
 }
 
 #[cfg(windows)]
-pub const DEFAULT_LARP_DIR: &str = r"C:\GTA6_Emu\larp-runtime\x\Larp";
+pub const DEFAULT_LARP_DIR: &str = r"C:\Games\Larp";
 #[cfg(windows)]
-pub const DEFAULT_GAME_DIR: &str = r"C:\Users\USER\Downloads\GTA 6 WORK FOLDER";
+pub const DEFAULT_GAME_DIR: &str = r"C:\Games\Target";
 
 #[cfg(not(windows))]
 pub const DEFAULT_LARP_DIR: &str = "larp-runtime";
 #[cfg(not(windows))]
-pub const DEFAULT_GAME_DIR: &str = "GTA6";
+pub const DEFAULT_GAME_DIR: &str = "target-dir";
 
-pub const GTA5_BINDINGS_INI: &str = "\
-# GTA V PC Keyboard & Mouse Layout (editable live in F10 -> Controls)\n\
+pub const DEFAULT_BINDINGS_INI: &str = "\
+# PC Keyboard & Mouse Layout (editable live in F10 -> Controls)\n\
 # Live hotkeys: F5 = on-foot mode, F6 = cursor lock, F8 = auto-center, [/] = AimSensitivity\n\
 Sensitivity = 0.135\n\
 NativeAim = 1\n\
@@ -233,7 +233,7 @@ pub struct LauncherConfig {
     #[serde(default)]
     pub gtx1660s_v20_migrated: bool,
     #[serde(default)]
-    pub gta5_controls_v21_migrated: bool,
+    pub controls_v21_migrated: bool,
     pub github_repo: String,
     pub auto_check_updates: bool,
     pub play_time_seconds: u64,
@@ -281,7 +281,7 @@ impl Default for LauncherConfig {
             lighting_v2_migrated: true,
             aura_xess_migrated: true,
             gtx1660s_v20_migrated: true,
-            gta5_controls_v21_migrated: true,
+            controls_v21_migrated: true,
             github_repo: DEFAULT_GITHUB_REPO.to_string(),
             auto_check_updates: true,
             play_time_seconds: 0,
@@ -366,7 +366,7 @@ impl LauncherConfig {
         self.lighting_v2_migrated = true;
         self.aura_xess_migrated = true;
         self.gtx1660s_v20_migrated = true;
-        self.gta5_controls_v21_migrated = true;
+        self.controls_v21_migrated = true;
     }
 
     pub fn apply_rtx_30xx_8gb_preset(&mut self) {
@@ -396,7 +396,7 @@ impl LauncherConfig {
         self.lighting_v2_migrated = true;
         self.aura_xess_migrated = true;
         self.gtx1660s_v20_migrated = true;
-        self.gta5_controls_v21_migrated = true;
+        self.controls_v21_migrated = true;
     }
 
     pub fn apply_rtx_30xx_12gb_preset(&mut self) {
@@ -426,7 +426,7 @@ impl LauncherConfig {
         self.lighting_v2_migrated = true;
         self.aura_xess_migrated = true;
         self.gtx1660s_v20_migrated = true;
-        self.gta5_controls_v21_migrated = true;
+        self.controls_v21_migrated = true;
     }
 
     pub fn apply_rtx3050_4gb_preset(&mut self) {
@@ -453,7 +453,7 @@ impl LauncherConfig {
         self.lighting_v2_migrated = true;
         self.aura_xess_migrated = true;
         self.gtx1660s_v20_migrated = true;
-        self.gta5_controls_v21_migrated = true;
+        self.controls_v21_migrated = true;
     }
 
     pub fn apply_gtx1660s_preset(&mut self) {
@@ -482,7 +482,7 @@ impl LauncherConfig {
         self.lighting_v2_migrated = true;
         self.aura_xess_migrated = true;
         self.gtx1660s_v20_migrated = true;
-        self.gta5_controls_v21_migrated = true;
+        self.controls_v21_migrated = true;
     }
 
     pub fn apply_gtx1650_preset(&mut self) {
@@ -631,7 +631,7 @@ pub fn config_dir_path() -> PathBuf {
                 .map(|h| PathBuf::from(h).join(".config"))
                 .unwrap_or_else(|_| PathBuf::from("."))
         });
-    base.join("GTA6-Launcher")
+    base.join("Refrakus-Launcher")
 }
 
 pub fn config_file_path() -> PathBuf {
@@ -722,12 +722,12 @@ pub fn load_config() -> LauncherConfig {
                     save_config(&cfg);
                 }
             }
-            if !cfg.gta5_controls_v21_migrated {
+            if !cfg.controls_v21_migrated {
                 let bin_dir = Path::new(&cfg.larp_dir).join("bin");
                 if bin_dir.is_dir() {
-                    let _ = fs::write(bin_dir.join("bindings.ini"), GTA5_BINDINGS_INI);
+                    let _ = fs::write(bin_dir.join("bindings.ini"), DEFAULT_BINDINGS_INI);
                 }
-                cfg.gta5_controls_v21_migrated = true;
+                cfg.controls_v21_migrated = true;
                 save_config(&cfg);
             }
             cfg.play_time_seconds = cfg.play_time_seconds.max(load_persistent_playtime());
@@ -984,13 +984,13 @@ pub fn sync_larp_files(cfg: &LauncherConfig) {
         let _ = fs::write(&menu_style_path, "display_mode = borderless\r\n");
     }
 
-    // 5. bin\bindings.ini — ensure GTA V PC KB+M layout exists
+    // 5. bin\bindings.ini — ensure PC KB+M layout exists
     let bindings_path = larp_dir.join("bin").join("bindings.ini");
     if !bindings_path.exists() {
         if let Some(parent) = bindings_path.parent() {
             let _ = fs::create_dir_all(parent);
         }
-        let _ = fs::write(&bindings_path, GTA5_BINDINGS_INI);
+        let _ = fs::write(&bindings_path, DEFAULT_BINDINGS_INI);
     }
 }
 

@@ -135,7 +135,7 @@ pub fn check_github_updates(repo_opt: Option<&str>) -> UpdateCheckResult {
         .unwrap_or(DEFAULT_GITHUB_REPO);
 
     let url = format!("https://github.com/{repo}/releases.atom");
-    let body = match ureq::get(&url).set("User-Agent", "GTA6-Launcher").call() {
+    let body = match ureq::get(&url).set("User-Agent", "Refrakus-Launcher").call() {
         Ok(resp) => match resp.into_string() {
             Ok(s) => s,
             Err(e) => {
@@ -186,9 +186,9 @@ pub fn check_github_updates(repo_opt: Option<&str>) -> UpdateCheckResult {
         let date = updated.chars().take(10).collect::<String>();
         let notes = strip_html(&extract_tag_text(entry, "content"));
         #[cfg(windows)]
-        let asset_name = "GTA6Launcher_Setup.exe".to_string();
+        let asset_name = "RefrakusLauncher_Setup.exe".to_string();
         #[cfg(not(windows))]
-        let asset_name = "GTA6Launcher-linux-x86_64".to_string();
+        let asset_name = "RefrakusLauncher-linux-x86_64".to_string();
         let dl_url = format!("https://github.com/{repo}/releases/download/{tag}/{asset_name}");
 
         releases.push(ReleaseItem {
@@ -238,16 +238,16 @@ pub fn download_and_launch_setup<F>(download_url: &str, asset_name: &str, mut on
 where
     F: FnMut(u32),
 {
-    let tmp_dir = std::env::temp_dir().join("GTA6Launcher_Update");
+    let tmp_dir = std::env::temp_dir().join("RefrakusLauncher_Update");
     fs::create_dir_all(&tmp_dir).map_err(|e| e.to_string())?;
     #[cfg(windows)]
-    let default_name = "GTA6Launcher_Setup.exe";
+    let default_name = "RefrakusLauncher_Setup.exe";
     #[cfg(not(windows))]
-    let default_name = "GTA6Launcher-linux-x86_64";
+    let default_name = "RefrakusLauncher-linux-x86_64";
     let target = tmp_dir.join(if asset_name.is_empty() { default_name } else { asset_name });
 
     let resp = ureq::get(download_url)
-        .set("User-Agent", "GTA6-Launcher")
+        .set("User-Agent", "Refrakus-Launcher")
         .call()
         .map_err(|e| format!("Download failed: {e}"))?;
 
@@ -364,13 +364,13 @@ where
     let url = format!(
         "https://github.com/{DEFAULT_GITHUB_REPO}/releases/latest/download/{asset_name}"
     );
-    let tmp_dir = std::env::temp_dir().join("GTA6Launcher_Runtime");
+    let tmp_dir = std::env::temp_dir().join("RefrakusLauncher_Runtime");
     fs::create_dir_all(&tmp_dir).map_err(|e| e.to_string())?;
     let zip_path = tmp_dir.join(asset_name);
 
     on_progress(2, format!("Connecting to GitHub Releases ({label})..."));
     let resp = ureq::get(&url)
-        .set("User-Agent", "GTA6-Launcher")
+        .set("User-Agent", "Refrakus-Launcher")
         .call()
         .map_err(|e| format!("Download failed ({asset_name}): {e}"))?;
 

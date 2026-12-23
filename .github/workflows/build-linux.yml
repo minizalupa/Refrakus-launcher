@@ -28,7 +28,7 @@ jobs:
       - name: Setup Rust toolchain
         uses: dtolnay/rust-toolchain@stable
 
-      - name: Build GTA6Launcher for Linux x86_64
+      - name: Build RefrakusLauncher for Linux x86_64
         run: |
           chmod +x build_linux.sh
           ./build_linux.sh
@@ -36,12 +36,12 @@ jobs:
       - name: Upload workflow artifact
         uses: actions/upload-artifact@v4
         with:
-          name: GTA6Launcher-linux-x86_64
-          path: dist/GTA6Launcher-linux-x86_64
+          name: RefrakusLauncher-linux-x86_64
+          path: dist/RefrakusLauncher-linux-x86_64
 
       - name: Attach binary to published GitHub Release
         if: github.event_name == 'release'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release upload "${{ github.event.release.tag_name }}" dist/GTA6Launcher-linux-x86_64 --clobber
+          gh release upload "${{ github.event.release.tag_name }}" dist/RefrakusLauncher-linux-x86_64 --clobber

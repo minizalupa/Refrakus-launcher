@@ -1,8 +1,8 @@
-# Автоматический выпуск новой версии на GitHub Releases
+﻿# Автоматический выпуск новой версии на GitHub Releases
 # Пример: .\release.ps1 -Version "1.0.1" -Notes "Улучшен интерфейс и FPS"
 param(
     [Parameter(Mandatory=$true)][string]$Version,
-    [string]$Notes = "Обновление GTA VI Launcher"
+    [string]$Notes = "Refrakus Launcher update"
 )
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
@@ -26,9 +26,9 @@ git push origin main
 
 Write-Host "=== Публикация Release $tag ===" -ForegroundColor Cyan
 gh release create $tag `
-    (Join-Path $root 'dist\GTA6Launcher_Setup.exe') `
-    (Join-Path $root 'dist\GTA6Launcher.exe') `
-    --title "GTA VI Launcher $tag" `
+    (Join-Path $root 'dist\RefrakusLauncher_Setup.exe') `
+    (Join-Path $root 'dist\RefrakusLauncher.exe') `
+    --title "Refrakus Launcher $tag" `
     --notes $Notes
 
 Write-Host "Релиз $tag опубликован!" -ForegroundColor Green
