@@ -1,12 +1,12 @@
 <p align="center">
-  <a href="https://minizalupa.github.io/gta6-launcher/">
+  <a href="https://minizalupa.github.io/Refrakus-launcher/">
     <img src="assets/banner.jpg" alt="Refrakus Launcher — NVIDIA Larp Edition" width="100%" />
   </a>
 </p>
 
 # Refrakus Launcher — NVIDIA Larp Edition
 
-By **@refrakus** · [Website](https://minizalupa.github.io/gta6-launcher/) · [Download Latest Release](https://github.com/minizalupa/gta6-launcher/releases/latest)
+By **@refrakus** · [Website](https://minizalupa.github.io/Refrakus-launcher/) · [Download Latest Release](https://github.com/minizalupa/Refrakus-launcher/releases/latest)
 
 Small native **Rust + WebView2** (~4 MB) launcher for configuring and running **Larp** on NVIDIA GPUs — tuned to work even on 4–6 GB VRAM cards without DXR 1.1 (`GTX 1650`, `GTX 1660 Super`, etc.).
 
@@ -38,7 +38,7 @@ Small native **Rust + WebView2** (~4 MB) launcher for configuring and running **
 
 ## Install
 
-1. Download **`RefrakusLauncher_Setup.exe`** from [Releases](https://github.com/minizalupa/gta6-launcher/releases/latest).
+1. Download **`RefrakusLauncher_Setup.exe`** from [Releases](https://github.com/minizalupa/Refrakus-launcher/releases/latest).
 2. Run the installer (`RefrakusLauncher.exe` will be placed on your Desktop and Start Menu).
 3. Pick a preset in **Graphics**, verify paths, and click **PLAY**.
 

@@ -1,6 +1,6 @@
 pub const APP_NAME: &str = "Refrakus Launcher";
 pub const APP_VERSION: &str = "1.0.24";
-pub const DEFAULT_GITHUB_REPO: &str = "minizalupa/gta6-launcher";
+pub const DEFAULT_GITHUB_REPO: &str = "minizalupa/Refrakus-launcher";
 pub const RUNTIME_ASSET_DXR10: &str = "LarpRuntime_NVIDIA.zip";
 pub const RUNTIME_ASSET_DXR11: &str = "LarpRuntime_RTX_DXR11.zip";
 
