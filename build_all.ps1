@@ -23,6 +23,11 @@ if ($LASTEXITCODE -ne 0) { Pop-Location; throw "Failed to build RefrakusLauncher
 Pop-Location
 
 Copy-Item (Join-Path $nativeDir 'target\release\RefrakusLauncher.exe') (Join-Path $distDir 'RefrakusLauncher.exe') -Force
+$desktopExe = Join-Path ([Environment]::GetFolderPath('Desktop')) 'RefrakusLauncher.exe'
+if (Test-Path $desktopExe) {
+    Copy-Item (Join-Path $distDir 'RefrakusLauncher.exe') $desktopExe -Force
+    Write-Host "Synced Desktop copy: $desktopExe" -ForegroundColor DarkGreen
+}
 
 Write-Host "=== [2/3] Packing payload.zip ===" -ForegroundColor Cyan
 if (Test-Path $payload) { Remove-Item $payload -Force }

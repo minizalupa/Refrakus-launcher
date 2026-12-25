@@ -458,10 +458,30 @@ where
     let zip_path = tmp_dir.join(asset_name);
 
     on_progress(2, format!("Connecting to GitHub Releases ({label})..."));
-    let resp = ureq::get(&url)
-        .set("User-Agent", "Refrakus-Launcher")
-        .call()
-        .map_err(|e| format!("Download failed ({asset_name}): {e}"))?;
+    let agent = ureq::AgentBuilder::new()
+        .timeout_connect(std::time::Duration::from_secs(20))
+        .timeout_read(std::time::Duration::from_secs(45))
+        .timeout_write(std::time::Duration::from_secs(30))
+        .build();
+
+    let mut last_err = String::new();
+    let mut resp_opt = None;
+    for attempt in 1..=2 {
+        match agent.get(&url).set("User-Agent", "Refrakus-Launcher").call() {
+            Ok(r) => {
+                resp_opt = Some(r);
+                break;
+            }
+            Err(e) => {
+                last_err = format!("Download failed ({asset_name}): {e}");
+                if attempt < 2 {
+                    on_progress(2, format!("Retrying download ({label})..."));
+                    std::thread::sleep(std::time::Duration::from_secs(2));
+                }
+            }
+        }
+    }
+    let resp = resp_opt.ok_or(last_err)?;
 
     let total: u64 = resp
         .header("Content-Length")
@@ -473,31 +493,38 @@ where
     let mut buf = [0u8; 131072];
     let mut downloaded: u64 = 0;
     let mut last_pct = 2u32;
+    let mut last_report = std::time::Instant::now();
 
     loop {
-        let n = reader.read(&mut buf).map_err(|e| format!("Read error: {e}"))?;
+        let n = reader.read(&mut buf).map_err(|e| format!("Read error (network stalled or dropped): {e}"))?;
         if n == 0 {
             break;
         }
         file.write_all(&buf[..n]).map_err(|e| format!("Write error: {e}"))?;
         downloaded += n as u64;
+        let mb_done = downloaded as f64 / (1024.0 * 1024.0);
         if total > 0 {
             let pct = (3 + (downloaded * 82) / total).min(85) as u32;
-            if pct != last_pct {
+            if pct != last_pct || last_report.elapsed() >= std::time::Duration::from_millis(500) {
                 last_pct = pct;
-                let mb_done = downloaded as f64 / (1024.0 * 1024.0);
+                last_report = std::time::Instant::now();
                 let mb_tot = total as f64 / (1024.0 * 1024.0);
                 on_progress(pct, format!("Downloading {label}... {mb_done:.1} / {mb_tot:.1} MB"));
             }
+        } else if last_report.elapsed() >= std::time::Duration::from_millis(400) {
+            last_report = std::time::Instant::now();
+            let pct = (5 + ((downloaded / (1024 * 1024)) / 2)).min(84) as u32;
+            on_progress(pct, format!("Downloading {label}... {mb_done:.1} MB"));
         }
     }
     drop(file);
 
-    on_progress(88, format!("Extracting {label} files..."));
+    on_progress(86, format!("Extracting {label} files..."));
     fs::create_dir_all(target_dir).map_err(|e| e.to_string())?;
     let zf = File::open(&zip_path).map_err(|e| e.to_string())?;
     let mut archive = zip::ZipArchive::new(zf).map_err(|e| format!("Invalid zip: {e}"))?;
     let count = archive.len().max(1);
+    let mut last_ext_pct = 86u32;
 
     for i in 0..archive.len() {
         let mut entry = archive.by_index(i).map_err(|e| e.to_string())?;
@@ -520,9 +547,10 @@ where
             let mut out_file = File::create(&out_path).map_err(|e| e.to_string())?;
             std::io::copy(&mut entry, &mut out_file).map_err(|e| e.to_string())?;
         }
-        if i % 5 == 0 {
-            let pct = (88 + ((i + 1) * 12) / count).min(99) as u32;
-            on_progress(pct, format!("Extracting {label} files..."));
+        let pct = (86 + ((i + 1) * 14) / count).min(99) as u32;
+        if pct != last_ext_pct {
+            last_ext_pct = pct;
+            on_progress(pct, format!("Extracting {label}... ({}/{})", i + 1, count));
         }
     }
 

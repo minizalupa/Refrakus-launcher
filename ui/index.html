@@ -2498,15 +2498,15 @@ Click "Check for Updates" to check for a newer version.</div>
   async function downloadRuntime() {
     const choice = await askCleanupChoice();
     if (!choice.proceed) return;
-    const b1 = document.getElementById("btnHomeDlRuntime");
-    const b2 = document.getElementById("btnSettingsDlRuntime");
-    if (b1) b1.disabled = true;
-    if (b2) b2.disabled = true;
-    document.getElementById("homeRtProgWrap").style.display = "block";
-    document.getElementById("setRtProgWrap").style.display = "block";
+    const btns = ["btnHomeDlRuntime", "btnSettingsDlRuntime", "btnInstallRuntime", "btnReinstallRuntime"]
+      .map(id => document.getElementById(id)).filter(Boolean);
+    btns.forEach(b => b.disabled = true);
+    const hw = document.getElementById("homeRtProgWrap");
+    const sw = document.getElementById("setRtProgWrap");
+    if (hw) hw.style.display = "block";
+    if (sw) sw.style.display = "block";
     const stText = document.getElementById("setRtProgText");
-    stText.style.display = "block";
-    stText.textContent = "Starting download...";
+    if (stText) { stText.style.display = "block"; stText.textContent = "Starting download..."; }
 
     isDownloading = true;
     try {
@@ -2514,30 +2514,33 @@ Click "Check for Updates" to check for a newer version.</div>
       if (res.ok && res.state) {
         renderState(res.state);
         showToast(t("rtInstalledToast"));
-        stText.textContent = t("rtInstalledToast");
+        if (stText) stText.textContent = t("rtInstalledToast");
         loadRuntimeVersion();
       } else {
         const err = res.error || "Download failed";
         showToast(err);
-        stText.textContent = err;
+        if (stText) stText.textContent = err;
       }
     } finally {
       isDownloading = false;
-      if (b1) b1.disabled = false;
-      if (b2) b2.disabled = false;
+      btns.forEach(b => b.disabled = false);
     }
   }
 
   window.onRuntimeProgress = function(ev) {
     const pct = ev.percent || 0;
-    document.getElementById("homeRtProgWrap").style.display = "block";
-    document.getElementById("homeRtProgBar").style.width = pct + "%";
-    document.getElementById("setRtProgWrap").style.display = "block";
-    document.getElementById("setRtProgBar").style.width = pct + "%";
+    const hw = document.getElementById("homeRtProgWrap");
+    const hb = document.getElementById("homeRtProgBar");
+    const sw = document.getElementById("setRtProgWrap");
+    const sb = document.getElementById("setRtProgBar");
+    if (hw) hw.style.display = "block";
+    if (hb) hb.style.width = pct + "%";
+    if (sw) sw.style.display = "block";
+    if (sb) sb.style.width = pct + "%";
     const stText = document.getElementById("setRtProgText");
-    stText.style.display = "block";
+    if (stText) stText.style.display = "block";
     if (ev.text) {
-      stText.textContent = ev.text;
+      if (stText) stText.textContent = ev.text;
       const ht = document.getElementById("homeRuntimeText");
       if (ht) ht.textContent = ev.text;
     }
