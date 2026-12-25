@@ -236,6 +236,12 @@ pub struct LauncherConfig {
     pub controls_v21_migrated: bool,
     pub github_repo: String,
     pub auto_check_updates: bool,
+    #[serde(default)]
+    pub auto_cleanup_old: bool,
+    #[serde(default)]
+    pub nvprofile_applied: bool,
+    #[serde(default)]
+    pub nvprofile_asked: bool,
     pub play_time_seconds: u64,
 }
 
@@ -255,7 +261,7 @@ impl Default for LauncherConfig {
             game_dir: DEFAULT_GAME_DIR.to_string(),
             console_profile: "series-s".to_string(),
             skip_intro: true,
-            discord_rpc: true,
+            discord_rpc: false,
             rt_no_rayquery: true,
             low_vram: true,
             potato_mode: false,
@@ -284,6 +290,9 @@ impl Default for LauncherConfig {
             controls_v21_migrated: true,
             github_repo: DEFAULT_GITHUB_REPO.to_string(),
             auto_check_updates: true,
+            auto_cleanup_old: false,
+            nvprofile_applied: false,
+            nvprofile_asked: false,
             play_time_seconds: 0,
         }
     }
@@ -631,11 +640,42 @@ pub fn config_dir_path() -> PathBuf {
                 .map(|h| PathBuf::from(h).join(".config"))
                 .unwrap_or_else(|_| PathBuf::from("."))
         });
-    base.join("Refrakus-Launcher")
+    base.join("Refrakus-launcher")
 }
 
 pub fn config_file_path() -> PathBuf {
     config_dir_path().join("config.json")
+}
+
+fn maybe_migrate_legacy_config() {
+    let new_dir = config_dir_path();
+    let new_cfg = new_dir.join("config.json");
+    if new_cfg.is_file() {
+        return;
+    }
+    #[cfg(windows)]
+    let old_dir = env::var("LOCALAPPDATA")
+        .map(|b| PathBuf::from(b).join("GTA6-Launcher"))
+        .ok();
+    #[cfg(not(windows))]
+    let old_dir = env::var("XDG_CONFIG_HOME")
+        .map(|b| PathBuf::from(b).join("GTA6-Launcher"))
+        .ok()
+        .or_else(|| env::var("HOME").map(|h| PathBuf::from(h).join(".config").join("GTA6-Launcher")).ok());
+
+    if let Some(old) = old_dir {
+        let old_cfg = old.join("config.json");
+        if old_cfg.is_file() {
+            let _ = fs::create_dir_all(&new_dir);
+            let _ = fs::copy(&old_cfg, &new_cfg);
+        }
+        let old_pt = old.join("playtime.txt");
+        let new_pt = new_dir.join("playtime.txt");
+        if old_pt.is_file() && !new_pt.is_file() {
+            let _ = fs::create_dir_all(&new_dir);
+            let _ = fs::copy(&old_pt, &new_pt);
+        }
+    }
 }
 
 pub fn playtime_file_path() -> PathBuf {
@@ -672,6 +712,7 @@ fn detect_game_dir(larp_dir: &str) -> String {
 }
 
 pub fn load_config() -> LauncherConfig {
+    maybe_migrate_legacy_config();
     let path = config_file_path();
     if let Ok(txt) = fs::read_to_string(&path) {
         if let Ok(mut cfg) = serde_json::from_str::<LauncherConfig>(&txt) {
@@ -957,7 +998,9 @@ pub fn sync_larp_files(cfg: &LauncherConfig) {
     let mut txt = fs::read_to_string(&settings_path).unwrap_or_else(|_| "[picture]\r\n".to_string());
     let lang_val = if cfg.language == "ru" { "ru" } else { "en" };
     txt = upsert_ini_key(&txt, "picture", "language", lang_val);
-    txt = upsert_ini_key(&txt, "picture", "resolution", &cfg.resolution);
+    if !cfg.hardware_rt() {
+        txt = upsert_ini_key(&txt, "picture", "resolution", &cfg.resolution);
+    }
     txt = upsert_ini_key(&txt, "picture", "frame_rate", &cfg.frame_rate);
     txt = upsert_ini_key(&txt, "picture", "upscaler", &cfg.upscaler);
     txt = upsert_ini_key(&txt, "picture", "upscaler_mode", &cfg.upscaler_mode);
@@ -1155,5 +1198,53 @@ impl LauncherConfig {
                 _ => {}
             }
         }
+    }
+}
+
+/// Applies the NVIDIA driver shader-heap setting (`0x001abc0f = 0x40000000`) via `<runtime>.exe nvprofile`.
+/// Tries non-elevated first; if elevation is needed on Windows, triggers a single UAC prompt.
+pub fn apply_nvprofile(exe_path: &Path) -> Result<(), String> {
+    if !exe_path.is_file() {
+        return Err(format!("Runtime executable not found: {}", exe_path.display()));
+    }
+
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+
+        // Try direct call first (succeeds immediately if already set or already running elevated)
+        if let Ok(st) = std::process::Command::new(exe_path)
+            .arg("nvprofile")
+            .creation_flags(CREATE_NO_WINDOW)
+            .status()
+        {
+            if st.success() {
+                return Ok(());
+            }
+        }
+
+        // Request UAC elevation cleanly via PowerShell Start-Process
+        let exe_escaped = exe_path.to_string_lossy().replace('\'', "''");
+        let ps = format!(
+            "try {{ $p = Start-Process -FilePath '{exe_escaped}' -ArgumentList 'nvprofile' -Verb RunAs -WindowStyle Hidden -Wait -PassThru; exit $p.ExitCode }} catch {{ exit 1223 }}"
+        );
+        let out = std::process::Command::new("powershell")
+            .args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", &ps])
+            .creation_flags(CREATE_NO_WINDOW)
+            .output()
+            .map_err(|e| format!("Failed to start elevation helper: {e}"))?;
+
+        match out.status.code() {
+            Some(0) => Ok(()),
+            Some(1223) => Err("Administrator permission was declined (UAC cancelled).".to_string()),
+            code => Err(format!("nvprofile exited with code {:?}.", code)),
+        }
+    }
+
+    #[cfg(not(windows))]
+    {
+        let _ = exe_path;
+        Ok(())
     }
 }

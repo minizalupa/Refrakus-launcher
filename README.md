@@ -1,38 +1,36 @@
-<p align="center">
-  <a href="https://minizalupa.github.io/Refrakus-launcher/">
-    <img src="assets/banner.jpg" alt="Refrakus Launcher — NVIDIA Larp Edition" width="100%" />
-  </a>
-</p>
+# Refrakus Launcher
 
-# Refrakus Launcher — NVIDIA Larp Edition
+By **@refrakus** · [Releases](https://github.com/minizalupa/Refrakus-launcher/releases/latest)
 
-By **@refrakus** · [Website](https://minizalupa.github.io/Refrakus-launcher/) · [Download Latest Release](https://github.com/minizalupa/Refrakus-launcher/releases/latest)
+**Native Rust + WebView2 DX12 Runtime Launcher & Config Manager by @refrakus.**
 
-Small native **Rust + WebView2** (~4 MB) launcher for configuring and running **Larp** on NVIDIA GPUs — tuned to work even on 4–6 GB VRAM cards without DXR 1.1 (`GTX 1650`, `GTX 1660 Super`, etc.).
+Lightweight native utility (~4 MB) for configuring and launching DX12 runtimes on NVIDIA GPUs — supporting both DXR 1.0 fallback cards (4–6 GB VRAM, e.g. `GTX 1650`, `GTX 1660 Super`) and hardware DXR 1.1 RTX cards (`RTX 3050 6 GB`, `RTX 30xx 8–10 GB`, `RTX 30xx 12+ GB`).
 
 ## Legal & Open-Source Notice
 
-> This repository contains **only** the open-source launcher UI, configuration helper, and Windows installer.
+> This repository contains **only** the open-source launcher UI, configuration manager, and Windows installer.
 >
 > - **Does NOT host, distribute, or link to any copyrighted assets or third-party binaries.**
 > - Independent open-source utility; not affiliated with NVIDIA or any third-party publisher.
-> - Users must supply their own legally obtained files and runtime.
+> - Users must supply their own legally obtained application files and runtime.
 
 ## Presets
 
 | Preset | Resolution / VRAM | Details |
 | --- | --- | --- |
-| **Potato (Max FPS)** | `1280×720`, `1600 MB` | Skips heavy RT shadow/reflection shaders (`LARP_LEAVE_OUT`), minimizes shadows/volumetrics/lens flares |
-| **GTX 1650 (4 GB)** | `1280×720`, `1600 MB` | `1 level down` textures, `LARP_RT_NO_RAYQUERY=1`, Reflex Boost |
-| **GTX 1660 Super (6 GB)** | `1664×936`, `1700 MB` | `1 level down` textures, `LARP_RT_NO_RAYQUERY=1`, highlight roll-off `0.85` |
+| **Potato (Max FPS)** | `1280×720`, `1600 MB` | Soft-RT fallback mode with minimal shadows, volumetrics, and reflections |
+| **GTX 1650 (4 GB)** | `1280×720`, `1600 MB` | `1 level down` textures, DXR 1.0 fallback, Reflex Boost |
+| **GTX 1660 Super (6 GB)** | `1664×936`, `1700 MB` | `1 level down` textures, DXR 1.0 fallback, highlight roll-off `0.85` |
+| **RTX 3050 (6 GB)** | `1920×1080`, `1800 MB` | Hardware DXR 1.1, DLSS Balanced, `1 level down` textures |
+| **RTX 30xx (8–10 GB)** | `1920×1080`, `3000 MB` | Hardware DXR 1.1, DLSS Quality, default textures |
+| **RTX 30xx (12+ GB)** | `1920×1080`, `4200 MB` | Hardware DXR 1.1, DLSS Quality, default textures |
 | **Auto-Detect PC** | Auto (DXGI) | Detects GPU model, VRAM, and DXR 1.1 support automatically |
 
 ## Features
 
-- Native Rust binary (~4 MB) — no PyInstaller/Defender false positives; WebView2 cache stored in `%LOCALAPPDATA%\Refrakus-Launcher\WebView2`.
-- `LARP_RT_NO_RAYQUERY=1` sky-ambient fallback for DXR 1.0 cards + glare roll-off.
-- Separate DXR 1.0 (`AURA DXR 1.0`) and DXR 1.1 (`Refrakus RTX DXR 1.1`) runtimes.
-- Silent Discord Rich Presence and playtime counter.
+- Native Rust binary (~4 MB); WebView2 cache and config stored in `%LOCALAPPDATA%\Refrakus-launcher\`.
+- Separate **DXR 1.0 Runtime** (`RefrakusRuntime_DXR10.zip`) and **RTX DXR 1.1 Runtime** (`RefrakusRuntime_DXR11.zip`) with isolated shader caches (`cache` vs `cache-dxr11`) and shared `data\` directory.
+- Optional automatic cleanup of old builds, installers, and `.bak`/`.old` files on update (or interactive confirmation modal).
 - Auto-updates and version rollback via GitHub `releases.atom`.
 - English / Russian UI switch.
 
@@ -40,7 +38,7 @@ Small native **Rust + WebView2** (~4 MB) launcher for configuring and running **
 
 1. Download **`RefrakusLauncher_Setup.exe`** from [Releases](https://github.com/minizalupa/Refrakus-launcher/releases/latest).
 2. Run the installer (`RefrakusLauncher.exe` will be placed on your Desktop and Start Menu).
-3. Pick a preset in **Graphics**, verify paths, and click **PLAY**.
+3. Pick a preset in **Graphics**, verify your folder paths, and click **PLAY**.
 
 ## Build from Source
 

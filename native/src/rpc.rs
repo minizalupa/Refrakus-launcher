@@ -5,9 +5,8 @@ use std::thread::{self, JoinHandle};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 const APPLICATION_ID: &str = "1541019339187163237";
-const IMAGE_KEY: &str = "vi";
-const BUTTON_LABEL: &str = "Open in Discord";
-const BUTTON_URL: &str = "https://discord.com/games/1445160676522856458";
+const DETAILS_TEXT: &str = "Refrakus Launcher";
+const STATE_TEXT: &str = "DX12 Runtime Active";
 
 pub struct DiscordRpcManager {
     stop_flag: Arc<AtomicBool>,
@@ -51,13 +50,11 @@ impl DiscordRpcManager {
                 if client.is_none() {
                     if let Ok(mut c) = DiscordIpcClient::new(APPLICATION_ID) {
                         if c.connect().is_ok() {
-                            let assets = activity::Assets::new().large_image(IMAGE_KEY);
                             let ts = activity::Timestamps::new().start(start_ts);
-                            let btns = vec![activity::Button::new(BUTTON_LABEL, BUTTON_URL)];
                             let payload = activity::Activity::new()
-                                .assets(assets)
-                                .timestamps(ts)
-                                .buttons(btns);
+                                .details(DETAILS_TEXT)
+                                .state(STATE_TEXT)
+                                .timestamps(ts);
                             if c.set_activity(payload).is_ok() {
                                 conn.store(true, Ordering::Relaxed);
                                 client = Some(c);

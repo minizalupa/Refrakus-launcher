@@ -238,7 +238,7 @@ impl AppState {
         let hardware_rt = cfg.hardware_rt();
         let runtime_version = updater::read_runtime_version(&cfg.larp_dir, hardware_rt);
         let runtime_mode = if hardware_rt { "dxr11" } else { "dxr10" };
-        let runtime_label = if hardware_rt { "Refrakus RTX DXR 1.1" } else { "AURA DXR 1.0" };
+        let runtime_label = if hardware_rt { "RTX DXR 1.1 Runtime" } else { "DXR 1.0 Runtime" };
         json!({
             "app_name": APP_NAME,
             "version": APP_VERSION,
@@ -449,27 +449,37 @@ fn handle_ipc(state: Arc<AppState>, proxy: EventLoopProxy<UserEvent>, msg: IpcMe
                         let msg = if hardware_rt {
                             if cfg.language == "ru" {
                                 format!(
-                                    "Не найден DXR 1.1 рантайм (refrakus-rtx.exe): {}. Нажмите «Скачать / обновить Larp Runtime» во вкладке «Настройки и пути».",
+                                    "Не найден RTX DXR 1.1 Runtime (refrakus-rtx.exe): {}. Нажмите «Скачать / обновить рантайм» во вкладке «Настройки и пути».",
                                     paths.larp_exe
                                 )
                             } else {
                                 format!(
-                                    "DXR 1.1 runtime (refrakus-rtx.exe) not found: {}. Click \"Download / Update Larp Runtime\" in Settings & Paths.",
+                                    "RTX DXR 1.1 Runtime (refrakus-rtx.exe) not found: {}. Click \"Download / Update Runtime\" in Settings & Paths.",
                                     paths.larp_exe
                                 )
                             }
                         } else {
-                            format!("larp.exe not found: {}", paths.larp_exe)
+                            format!("Runtime executable not found: {}", paths.larp_exe)
                         };
                         json!({ "ok": false, "error": msg })
                     } else if !paths.game_ok {
-                        json!({ "ok": false, "error": format!("game_scarlett_master.exe not found: {}", paths.game_exe) })
+                        json!({ "ok": false, "error": format!("Target application executable not found in app folder: {}", cfg.game_dir) })
                     } else {
                         sync_larp_files(&cfg);
                         let larp_dir = PathBuf::from(&cfg.larp_dir);
                         let runtime_dir = cfg.runtime_dir_for();
                         let bin_dir = runtime_dir.join("bin");
                         let larp_exe = cfg.runtime_exe_for();
+                        // One-time automatic NVIDIA shader-heap driver profile fix (prevents 0x887A0006 GPU hangs)
+                        if !cfg.nvprofile_applied && !cfg.nvprofile_asked && detect_primary_gpu().is_nvidia {
+                            let ok = config::apply_nvprofile(&larp_exe).is_ok();
+                            let mut c = state.cfg.lock().unwrap();
+                            c.nvprofile_asked = true;
+                            if ok {
+                                c.nvprofile_applied = true;
+                            }
+                            save_config(&c);
+                        }
                         let game_exe = PathBuf::from(&cfg.game_dir).join("game_scarlett_master.exe");
                         let cache_dir = config::prepare_rt_cache(&larp_dir, hardware_rt);
                         let data_dir = larp_dir.join("data");
@@ -583,6 +593,10 @@ fn handle_ipc(state: Arc<AppState>, proxy: EventLoopProxy<UserEvent>, msg: IpcMe
                         }
 
                         if hardware_rt {
+                            let res = cfg.resolution.trim();
+                            if !res.is_empty() && !res.eq_ignore_ascii_case("default") {
+                                cmd.env("LARP_RESOLUTION", res);
+                            }
                             // Hard-remove ALL DXR 1.0 / Soft-RT / GTX 16xx env vars so RTX cards never boot to a black screen
                             const DXR10_VARS: &[&str] = &[
                                 "LARP_RT_NO_RAYQUERY",
@@ -782,7 +796,7 @@ fn handle_ipc(state: Arc<AppState>, proxy: EventLoopProxy<UserEvent>, msg: IpcMe
                 if let Some(o) = val.as_object_mut() {
                     o.insert("runtime_version".into(), json!(rv));
                     o.insert("runtime_update_available".into(), json!(rt_new));
-                    o.insert("runtime_label".into(), json!(if cfg_snap.hardware_rt() { "Refrakus RTX DXR 1.1" } else { "AURA DXR 1.0" }));
+                    o.insert("runtime_label".into(), json!(if cfg_snap.hardware_rt() { "RTX DXR 1.1 Runtime" } else { "DXR 1.0 Runtime" }));
                 }
                 val
             }
@@ -791,7 +805,7 @@ fn handle_ipc(state: Arc<AppState>, proxy: EventLoopProxy<UserEvent>, msg: IpcMe
                 let cfg_snap = state.cfg.lock().unwrap().clone();
                 json!({
                     "version": updater::read_runtime_version(&cfg_snap.larp_dir, cfg_snap.hardware_rt()),
-                    "runtime_label": if cfg_snap.hardware_rt() { "Refrakus RTX DXR 1.1" } else { "AURA DXR 1.0" },
+                    "runtime_label": if cfg_snap.hardware_rt() { "RTX DXR 1.1 Runtime" } else { "DXR 1.0 Runtime" },
                 })
             }
 
@@ -845,8 +859,33 @@ fn handle_ipc(state: Arc<AppState>, proxy: EventLoopProxy<UserEvent>, msg: IpcMe
                 }
             }
 
+            "cleanup_old_versions" => {
+                let larp_dir = state.cfg.lock().unwrap().larp_dir.clone();
+                updater::cleanup_old_versions(&larp_dir);
+                json!({ "ok": true })
+            }
+
+            "apply_nvprofile" => {
+                let exe = state.cfg.lock().unwrap().runtime_exe_for();
+                match config::apply_nvprofile(&exe) {
+                    Ok(()) => {
+                        let mut c = state.cfg.lock().unwrap();
+                        c.nvprofile_applied = true;
+                        c.nvprofile_asked = true;
+                        save_config(&c);
+                        json!({ "ok": true })
+                    }
+                    Err(e) => json!({ "ok": false, "error": e }),
+                }
+            }
+
             "install_update" => {
                 let wanted_tag = msg.args.first().and_then(|v| v.as_str()).map(|s| s.to_string());
+                let cleanup_arg = msg.args.get(1).and_then(|v| v.as_bool());
+                let cfg_snap = state.cfg.lock().unwrap().clone();
+                if cleanup_arg.unwrap_or(cfg_snap.auto_cleanup_old) {
+                    updater::cleanup_old_versions(&cfg_snap.larp_dir);
+                }
                 let last = state.last_update.lock().unwrap().clone();
                 let mut target_url = String::new();
                 let mut target_name = String::new();
@@ -887,7 +926,11 @@ fn handle_ipc(state: Arc<AppState>, proxy: EventLoopProxy<UserEvent>, msg: IpcMe
                 if state.is_game_running() {
                     json!({ "ok": false, "error": "Close the running application before updating Larp Runtime." })
                 } else {
+                    let cleanup_arg = msg.args.first().and_then(|v| v.as_bool());
                     let cfg_snap = state.cfg.lock().unwrap().clone();
+                    if cleanup_arg.unwrap_or(cfg_snap.auto_cleanup_old) {
+                        updater::cleanup_old_versions(&cfg_snap.larp_dir);
+                    }
                     let cur_dir = cfg_snap.larp_dir.trim().to_string();
                     let hardware_rt = cfg_snap.hardware_rt();
                     let base_dir = if !cur_dir.is_empty() {
@@ -963,6 +1006,15 @@ fn main() {
 
     let window = wb.build(&event_loop).expect("Failed to create window");
     let state = Arc::new(AppState::new());
+    {
+        let cfg_snap = state.cfg.lock().unwrap().clone();
+        if cfg_snap.auto_cleanup_old {
+            let larp_dir = cfg_snap.larp_dir;
+            thread::spawn(move || {
+                updater::cleanup_old_versions(&larp_dir);
+            });
+        }
+    }
     let state_ipc = Arc::clone(&state);
     let proxy_ipc = proxy.clone();
 
@@ -1038,23 +1090,14 @@ fn main() {
                 if splash_holder.is_none() {
                     let mut swb = WindowBuilder::new()
                         .with_title("Refrakus")
-                        .with_inner_size(LogicalSize::new(1120.0, 630.0))
                         .with_decorations(false)
                         .with_resizable(false)
-                        .with_always_on_top(true);
+                        .with_always_on_top(true)
+                        .with_fullscreen(Some(tao::window::Fullscreen::Borderless(None)));
                     if let Some(ico) = load_window_icon() {
                         swb = swb.with_window_icon(Some(ico));
                     }
                     if let Ok(sw) = swb.build(elwt) {
-                        // Center on primary monitor
-                        if let Some(mon) = sw.current_monitor().or_else(|| sw.primary_monitor()) {
-                            let ms = mon.size();
-                            let mp = mon.position();
-                            let ws = sw.outer_size();
-                            let cx = mp.x + ((ms.width as i32 - ws.width as i32) / 2).max(0);
-                            let cy = mp.y + ((ms.height as i32 - ws.height as i32) / 2).max(0);
-                            sw.set_outer_position(tao::dpi::PhysicalPosition::new(cx, cy));
-                        }
                         let px_close = proxy_loop.clone();
                         if let Ok(swv) = WebViewBuilder::with_web_context(&mut splash_ctx)
                             .with_custom_protocol("refrakussplash".into(), |_id, req| {

@@ -234,11 +234,90 @@ pub fn check_github_updates(repo_opt: Option<&str>) -> UpdateCheckResult {
     }
 }
 
+/// Removes leftover installers, aborted runtime downloads, and `.bak`/`.old` files from older versions.
+/// Never touches `data/` (saves), `cache/`, `cache-dxr11/`, `logs/`, `mods/`, or user configs.
+pub fn cleanup_old_versions(larp_dir: &str) {
+    let tmp = std::env::temp_dir();
+
+    // 1. Old downloaded launcher installers & aborted runtime archives (both new and legacy names)
+    for sub in [
+        "RefrakusLauncher_Update",
+        "RefrakusLauncher_Runtime",
+        "GTA6Launcher_Update",
+        "GTA6Launcher_Runtime",
+    ] {
+        let dir = tmp.join(sub);
+        if dir.is_dir() {
+            if let Ok(entries) = fs::read_dir(&dir) {
+                for entry in entries.flatten() {
+                    let p = entry.path();
+                    if p.is_file() {
+                        let _ = fs::remove_file(&p);
+                    } else if p.is_dir() {
+                        let _ = fs::remove_dir_all(&p);
+                    }
+                }
+            }
+            let _ = fs::remove_dir(&dir);
+        }
+    }
+
+    // 2. Old .bak / .old / .tmp backups next to current launcher executable
+    if let Ok(cur_exe) = std::env::current_exe() {
+        if let Some(parent) = cur_exe.parent() {
+            if let Ok(entries) = fs::read_dir(parent) {
+                for entry in entries.flatten() {
+                    let p = entry.path();
+                    if !p.is_file() || p == cur_exe {
+                        continue;
+                    }
+                    let name = p.file_name().unwrap_or_default().to_string_lossy().to_ascii_lowercase();
+                    let is_old_launcher = (name.starts_with("gta6launcher") || name.starts_with("refrakus"))
+                        && (name.ends_with(".bak") || name.ends_with(".old") || name.ends_with(".tmp"));
+                    if is_old_launcher {
+                        let _ = fs::remove_file(&p);
+                    }
+                }
+            }
+        }
+    }
+
+    // 3. Old .bak / .old / .tmp leftovers inside runtime bin folders (never touches data/cache/logs/mods)
+    let base = Path::new(larp_dir);
+    for bin_dir in [base.join("bin"), base.join("runtime-dxr11").join("bin")] {
+        if !bin_dir.is_dir() {
+            continue;
+        }
+        if let Ok(entries) = fs::read_dir(&bin_dir) {
+            for entry in entries.flatten() {
+                let p = entry.path();
+                if !p.is_file() {
+                    continue;
+                }
+                let name = p.file_name().unwrap_or_default().to_string_lossy().to_ascii_lowercase();
+                if name.ends_with(".bak") || name.ends_with(".old") || name.ends_with(".tmp") {
+                    let _ = fs::remove_file(&p);
+                }
+            }
+        }
+    }
+}
+
 pub fn download_and_launch_setup<F>(download_url: &str, asset_name: &str, mut on_progress: F) -> Result<(), String>
 where
     F: FnMut(u32),
 {
     let tmp_dir = std::env::temp_dir().join("RefrakusLauncher_Update");
+    if tmp_dir.is_dir() {
+        if let Ok(entries) = fs::read_dir(&tmp_dir) {
+            for entry in entries.flatten() {
+                let p = entry.path();
+                if p.is_file() {
+                    let _ = fs::remove_file(&p);
+                }
+            }
+        }
+    }
     fs::create_dir_all(&tmp_dir).map_err(|e| e.to_string())?;
     #[cfg(windows)]
     let default_name = "RefrakusLauncher_Setup.exe";
@@ -357,14 +436,24 @@ where
         RUNTIME_ASSET_DXR10
     };
     let label = if hardware_rt {
-        "Refrakus RTX DXR 1.1"
+        "RTX DXR 1.1 Runtime"
     } else {
-        "AURA DXR 1.0"
+        "DXR 1.0 Runtime"
     };
     let url = format!(
         "https://github.com/{DEFAULT_GITHUB_REPO}/releases/latest/download/{asset_name}"
     );
     let tmp_dir = std::env::temp_dir().join("RefrakusLauncher_Runtime");
+    if tmp_dir.is_dir() {
+        if let Ok(entries) = fs::read_dir(&tmp_dir) {
+            for entry in entries.flatten() {
+                let p = entry.path();
+                if p.is_file() {
+                    let _ = fs::remove_file(&p);
+                }
+            }
+        }
+    }
     fs::create_dir_all(&tmp_dir).map_err(|e| e.to_string())?;
     let zip_path = tmp_dir.join(asset_name);
 

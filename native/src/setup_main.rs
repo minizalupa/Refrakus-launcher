@@ -299,6 +299,17 @@ pub fn run() {
 
                             emit_js(&px, "onInstallProgress", json!({ "percent": 28, "text": format!("Creating folder {}...", install_dir.display()) }));
                             fs::create_dir_all(&install_dir).map_err(|e| e.to_string())?;
+                            if let Ok(entries) = fs::read_dir(&install_dir) {
+                                for entry in entries.flatten() {
+                                    let p = entry.path();
+                                    if p.is_file() {
+                                        let name = p.file_name().unwrap_or_default().to_string_lossy().to_ascii_lowercase();
+                                        if name.ends_with(".bak") || name.ends_with(".old") || name.ends_with(".tmp") {
+                                            let _ = fs::remove_file(&p);
+                                        }
+                                    }
+                                }
+                            }
 
                             emit_js(&px, "onInstallProgress", json!({ "percent": 52, "text": "Extracting Refrakus Launcher..." }));
                             let mut archive = zip::ZipArchive::new(Cursor::new(PAYLOAD_ZIP)).map_err(|e| e.to_string())?;

@@ -1,8 +1,8 @@
 pub const APP_NAME: &str = "Refrakus Launcher";
-pub const APP_VERSION: &str = "1.0.24";
+pub const APP_VERSION: &str = "1.0.25";
 pub const DEFAULT_GITHUB_REPO: &str = "minizalupa/Refrakus-launcher";
-pub const RUNTIME_ASSET_DXR10: &str = "LarpRuntime_NVIDIA.zip";
-pub const RUNTIME_ASSET_DXR11: &str = "LarpRuntime_RTX_DXR11.zip";
+pub const RUNTIME_ASSET_DXR10: &str = "RefrakusRuntime_DXR10.zip";
+pub const RUNTIME_ASSET_DXR11: &str = "RefrakusRuntime_DXR11.zip";
 
 pub fn webview_data_dir() -> std::path::PathBuf {
     #[cfg(windows)]
@@ -18,9 +18,9 @@ pub fn webview_data_dir() -> std::path::PathBuf {
                 .unwrap_or_else(|_| std::env::temp_dir())
         });
     #[cfg(windows)]
-    let dir = base.join("Refrakus-Launcher").join("WebView2");
+    let dir = base.join("Refrakus-launcher").join("WebView2");
     #[cfg(not(windows))]
-    let dir = base.join("Refrakus-Launcher").join("webview");
+    let dir = base.join("Refrakus-launcher").join("webview");
     let _ = std::fs::create_dir_all(&dir);
     dir
 }

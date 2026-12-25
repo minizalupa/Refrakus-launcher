@@ -899,7 +899,7 @@
         <img src="../assets/icon.png" class="brand-icon" alt="VI" />
         <span class="brand-name">Refrakus Launcher</span>
         <span class="ver-pill" id="versionPill">v1.0.23</span>
-        <span class="ver-pill-rt" id="runtimeVerPill">Larp: —</span>
+        <span class="ver-pill-rt" id="runtimeVerPill">RT: —</span>
       </div>
       <div class="win-controls">
         <button class="win-btn" onclick="pywebview.api.minimize_window()" title="Minimize">—</button>
@@ -958,10 +958,10 @@
 
           <div class="hero-header">
             <h2 class="home-page-title" data-i18n="navHome">Home</h2>
-            <div class="eyebrow" id="homeRuntimeEyebrow">● REFRAKUS · AURA DXR 1.0</div>
+            <div class="eyebrow" id="homeRuntimeEyebrow">● REFRAKUS · DXR 1.0 RUNTIME</div>
             <h1 class="hero-title">REFRAKUS LAUNCHER</h1>
             <p class="hero-sub" data-i18n="heroSub">
-              Custom launcher for Larp optimized for NVIDIA GTX 1660 Super (DXR 1.0 RT fallback without black shadows) with silent background Discord Rich Presence.
+              Custom DX12 runtime launcher optimized for NVIDIA GTX 1660 Super (DXR 1.0 RT fallback without black shadows) with silent background Discord Rich Presence.
             </p>
           </div>
 
@@ -997,15 +997,15 @@
             </div>
           </div>
 
-          <!-- Баннер автозагрузки NVIDIA Larp Runtime, если larp.exe ещё не установлен -->
+          <!-- Баннер автозагрузки DX12 Runtime, если larp.exe ещё не установлен -->
           <div class="panel" id="homeRuntimeBanner" style="display:none; max-width:640px; border-color: rgba(44, 246, 232, 0.45); margin-bottom:16px;">
             <div style="display:flex; align-items:center; justify-content:space-between; gap:14px;">
               <div>
-                <div style="font-size:14px; font-weight:800; color:var(--cyan);" data-i18n="rtBannerTitle">NVIDIA Larp Runtime not installed</div>
-                <div style="font-size:12px; color:var(--muted); margin-top:3px;" id="homeRuntimeText" data-i18n="rtBannerDesc">Download the patched Larp runtime (GTX 1660 Super fix + FSR/D3D12) in 1 click.</div>
+                <div style="font-size:14px; font-weight:800; color:var(--cyan);" data-i18n="rtBannerTitle">DX12 Runtime not installed</div>
+                <div style="font-size:12px; color:var(--muted); margin-top:3px;" id="homeRuntimeText" data-i18n="rtBannerDesc">Download the DXR 1.0 runtime (GTX 1660 Super fix + FSR/D3D12) in 1 click.</div>
               </div>
               <button class="btn-sec" id="btnHomeDlRuntime" style="border-color:var(--cyan); color:#fff; white-space:nowrap;" onclick="downloadRuntime()" data-i18n="btnDlRuntime">
-                Download / Update Larp Runtime
+                Download / Update DX12 Runtime
               </button>
             </div>
             <div class="progress-wrap" id="homeRtProgWrap"><div class="progress-bar" id="homeRtProgBar"></div></div>
@@ -1053,7 +1053,11 @@
                   <option value="2560x1440">2560 × 1440 (QHD)</option>
                   <option value="1920x1080">1920 × 1080 (Full HD)</option>
                   <option value="1664x936">1664 × 936 (Recommended for 6 GB)</option>
-                  <option value="1280x720">1280 × 720 (Max FPS)</option>
+                  <option value="1280x720">1280 × 720 (HD)</option>
+                  <option value="1152x648">1152 × 648 (648p)</option>
+                  <option value="1024x576">1024 × 576 (576p)</option>
+                  <option value="960x540">960 × 540 (qHD)</option>
+                  <option value="640x360">640 × 360 (360p · Ultra FPS)</option>
                   <option value="default">Default</option>
                 </select>
               </div>
@@ -1278,12 +1282,29 @@
                 </select>
               </div>
             </div>
+            <div class="toggle-row" style="margin-top:14px; padding-top:12px; border-top:1px solid rgba(255,255,255,0.08);">
+              <div>
+                <div style="font-size:13px; font-weight:700;" id="lblAutoCleanupTitle">Auto-delete old builds on update</div>
+                <div style="font-size:11.5px; color:var(--muted);" id="lblAutoCleanupDesc">Skip the prompt and immediately remove old installers, temp archives, and .bak/.old files (saves and cache are never touched).</div>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="cfgAutoCleanupOld" />
+                <span class="slider"></span>
+              </label>
+            </div>
+            <div class="toggle-row" style="margin-top:12px; padding-top:12px; border-top:1px solid rgba(255,255,255,0.08);">
+              <div>
+                <div style="font-size:13px; font-weight:700;" id="lblNvProfileTitle">NVIDIA Driver Profile (0x887A0006 fix)</div>
+                <div style="font-size:11.5px; color:var(--muted);" id="lblNvProfileDesc">Sets shader heap flag in the NVIDIA driver (asks for Admin once). Run again after updating GPU drivers.</div>
+              </div>
+              <button class="btn-sec" id="btnNvProfile" onclick="applyNvProfile()">Apply</button>
+            </div>
           </div>
 
           <div class="panel">
             <div class="panel-title" data-i18n="setPathsPanel">File Locations</div>
             <div class="field" style="margin-bottom:14px;">
-              <label><span data-i18n="lblLarpDir">Larp Folder (contains bin\larp.exe)</span> <span id="larpStatus"></span></label>
+              <label><span data-i18n="lblLarpDir">Runtime Folder (contains bin\refrakus.exe)</span> <span id="larpStatus"></span></label>
               <div class="path-row">
                 <input type="text" id="cfgLarpDir" />
                 <button class="btn-sec" onclick="browse('larp')" data-i18n="btnBrowse">Browse...</button>
@@ -1292,7 +1313,7 @@
             </div>
 
             <div class="field" style="margin-bottom:14px;">
-              <label><span data-i18n="lblGameDir">App Folder (contains game_scarlett_master.exe)</span> <span id="gameStatus"></span></label>
+              <label><span data-i18n="lblGameDir">App Folder</span> <span id="gameStatus"></span></label>
               <div class="path-row">
                 <input type="text" id="cfgGameDir" />
                 <button class="btn-sec" onclick="browse('game')" data-i18n="btnBrowse">Browse...</button>
@@ -1301,7 +1322,7 @@
             </div>
 
             <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-              <button class="btn-sec" id="btnSettingsDlRuntime" style="border-color:var(--cyan);" onclick="downloadRuntime()" data-i18n="btnDlRuntime">Download / Update Larp Runtime</button>
+              <button class="btn-sec" id="btnSettingsDlRuntime" style="border-color:var(--cyan);" onclick="downloadRuntime()" data-i18n="btnDlRuntime">Download / Update DX12 Runtime</button>
               <button class="btn-sec" onclick="pywebview.api.open_folder('logs')" data-i18n="btnLogs">Open Logs Folder (play.log)</button>
               <span id="pathsRuntimeBadge" style="font-size:12px; color:var(--cyan); font-weight:700; margin-left:6px;"></span>
             </div>
@@ -1357,14 +1378,14 @@ Click "Check for Updates" to check for a newer version.</div>
           </div>
 
           <div class="panel">
-            <div class="panel-title" data-i18n="updRuntimePanel">Larp Runtime Version</div>
+            <div class="panel-title" data-i18n="updRuntimePanel">DX12 Runtime Version</div>
             <div id="runtimeStatus" class="update-box" style="margin-top:0;">...</div>
             <div class="progress-wrap" id="updRtProgWrap" style="display:none; margin-top:10px;">
               <div class="progress-bar" id="updRtProgBar"></div>
             </div>
             <div style="margin-top:12px; display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
-              <button class="btn-play" id="btnInstallRuntime" style="display:none; padding:11px 24px; font-size:13px;" onclick="downloadRuntime()" data-i18n="btnUpdRuntime">Update Larp</button>
-              <button class="btn-sec" id="btnReinstallRuntime" style="border-color: var(--cyan); padding:9px 18px; font-size:12px;" onclick="downloadRuntime()" data-i18n="btnDlRuntime">Download / Update Larp Runtime</button>
+              <button class="btn-play" id="btnInstallRuntime" style="display:none; padding:11px 24px; font-size:13px;" onclick="downloadRuntime()" data-i18n="btnUpdRuntime">Update Runtime</button>
+              <button class="btn-sec" id="btnReinstallRuntime" style="border-color: var(--cyan); padding:9px 18px; font-size:12px;" onclick="downloadRuntime()" data-i18n="btnDlRuntime">Download / Update DX12 Runtime</button>
             </div>
           </div>
 
@@ -1409,7 +1430,7 @@ Click "Check for Updates" to check for a newer version.</div>
       navGraphics: "Graphics",
       navSettings: "Settings & Paths",
       navUpdates: "Updates",
-      heroSub: "Custom launcher for Larp optimized for NVIDIA GTX 1660 Super (DXR 1.0 RT fallback without black shadows) with silent background Discord Rich Presence.",
+      heroSub: "Custom DX12 runtime launcher optimized for NVIDIA GTX 1660 Super (DXR 1.0 RT fallback without black shadows) with silent background Discord Rich Presence.",
       qProfile: "Console Profile",
       qLaunch: "Startup",
       qSkipIntro: "Skip Intro",
@@ -1461,7 +1482,7 @@ Click "Check for Updates" to check for a newer version.</div>
       lblPromptsStyle: "On-Screen Button Prompts",
       setPathsPanel: "File Locations",
       lblLarpDir: "Larp Folder (contains bin\\larp.exe)",
-      lblGameDir: "App Folder (contains game_scarlett_master.exe)",
+      lblGameDir: "App Folder",
       btnBrowse: "Browse...",
       btnOpen: "Open",
       btnLogs: "Open Logs Folder (play.log)",
@@ -1472,11 +1493,11 @@ Click "Check for Updates" to check for a newer version.</div>
       updTitle: "Updates",
       btnCheckNow: "Check for Updates",
       updStatusPanel: "Launcher Version",
-      updRuntimePanel: "Larp Runtime Version",
-      btnUpdRuntime: "Update Larp",
-      rtVerCurrent: (v) => `Installed Larp Runtime: ${v ? "v" + v : "not detected"}. Click "Check for Updates" to check latest.`,
-      rtVerAvail: (n, c) => `Larp Runtime update available: v${n} (installed: ${c ? "v" + c : "not detected"}).`,
-      rtVerUpToDate: (v, n) => `Installed Larp Runtime: v${v} — up to date (latest: v${n || v}).`,
+      updRuntimePanel: "DX12 Runtime Version",
+      btnUpdRuntime: "Update Runtime",
+      rtVerCurrent: (v) => `Installed DX12 Runtime: ${v ? "v" + v : "not detected"}. Click "Check for Updates" to check latest.`,
+      rtVerAvail: (n, c) => `DX12 Runtime update available: v${n} (installed: ${c ? "v" + c : "not detected"}).`,
+      rtVerUpToDate: (v, n) => `Installed DX12 Runtime: v${v} — up to date (latest: v${n || v}).`,
       updVersionsPanel: "Switch / Previous Versions",
       lblSelectVersion: "Select any available version to install or rollback",
       btnInstallUpd: "Update Now",
@@ -1490,9 +1511,9 @@ Click "Check for Updates" to check for a newer version.</div>
       dockRunning: "App is running (Discord RPC active)",
       dockRunningNoRpc: "App is running",
       dockBadPaths: "Verify Larp & App folders in Settings & Paths",
-      larpOk: "✓ larp.exe found",
-      larpErr: "✕ larp.exe not found",
-      gameOk: "✓ game_scarlett_master.exe found",
+      larpOk: "✓ Runtime found",
+      larpErr: "✕ Runtime not found",
+      gameOk: "✓ App executable found",
       gameErr: "✕ game executable not found",
       on: "On",
       off: "Off",
@@ -1521,10 +1542,10 @@ Click "Check for Updates" to check for a newer version.</div>
       updToastAvail: (v) => `Launcher update v${v} is available!`,
       toastLang: "Language: English",
       authorLabel: "Author: @refrakus",
-      rtBannerTitle: "NVIDIA Larp Runtime not installed",
-      rtBannerDesc: "Download the patched Larp runtime (GTX 1660 Super fix + FSR/D3D12) in 1 click.",
-      btnDlRuntime: "Download / Update Larp Runtime",
-      rtInstalledToast: "NVIDIA Larp Runtime installed!",
+      rtBannerTitle: "DX12 Runtime not installed",
+      rtBannerDesc: "Download the DXR 1.0 runtime (GTX 1660 Super fix + FSR/D3D12) in 1 click.",
+      btnDlRuntime: "Download / Update DX12 Runtime",
+      rtInstalledToast: "DX12 Runtime installed!",
       ubTitle: "New Build Available",
       ubText: (v) => `New launcher build v${v} is available.`,
       ubUpdate: "Update Now",
@@ -1608,8 +1629,8 @@ Click "Check for Updates" to check for a newer version.</div>
       lblLang: "Язык интерфейса лаунчера",
       lblPromptsStyle: "Иконки кнопок на экране",
       setPathsPanel: "Расположение файлов",
-      lblLarpDir: "Папка Larp (где лежит bin\\larp.exe)",
-      lblGameDir: "Папка приложения (где лежит game_scarlett_master.exe)",
+      lblLarpDir: "Папка рантайма (где лежит bin\\refrakus.exe)",
+      lblGameDir: "Папка приложения",
       btnBrowse: "Обзор...",
       btnOpen: "Открыть",
       btnLogs: "Открыть папку логов (play.log)",
@@ -1620,11 +1641,11 @@ Click "Check for Updates" to check for a newer version.</div>
       updTitle: "Обновления",
       btnCheckNow: "Проверить обновления",
       updStatusPanel: "Версия лаунчера",
-      updRuntimePanel: "Версия Larp Runtime",
-      btnUpdRuntime: "Обновить Larp",
-      rtVerCurrent: (v) => `Установленный Larp Runtime: ${v ? "v" + v : "не определён"}. Нажми «Проверить обновления», чтобы сверить с сервером.`,
-      rtVerAvail: (n, c) => `Доступно обновление Larp Runtime: v${n} (установлено: ${c ? "v" + c : "не определено"}).`,
-      rtVerUpToDate: (v, n) => `Установленный Larp Runtime: v${v} — актуален (последняя: v${n || v}).`,
+      updRuntimePanel: "Версия DX12 Runtime",
+      btnUpdRuntime: "Обновить рантайм",
+      rtVerCurrent: (v) => `Установленный DX12 Runtime: ${v ? "v" + v : "не определён"}. Нажми «Проверить обновления», чтобы сверить с сервером.`,
+      rtVerAvail: (n, c) => `Доступно обновление DX12 Runtime: v${n} (установлено: ${c ? "v" + c : "не определено"}).`,
+      rtVerUpToDate: (v, n) => `Установленный DX12 Runtime: v${v} — актуален (последняя: v${n || v}).`,
       updVersionsPanel: "Выбор / предыдущие версии",
       lblSelectVersion: "Выбери любую доступную версию для установки или отката",
       btnInstallUpd: "Обновить сейчас",
@@ -1637,15 +1658,15 @@ Click "Check for Updates" to check for a newer version.</div>
       dockReady: "Готово к запуску",
       dockRunning: "Приложение сейчас работает (Discord RPC активен)",
       dockRunningNoRpc: "Приложение сейчас работает",
-      dockBadPaths: "Проверь папки Larp и приложения во вкладке «Настройки и пути»",
-      larpOk: "✓ larp.exe найден",
-      larpErr: "✕ larp.exe не найден",
-      gameOk: "✓ game_scarlett_master.exe найден",
+      dockBadPaths: "Проверь папки рантайма и приложения во вкладке «Настройки и пути»",
+      larpOk: "✓ Рантайм найден",
+      larpErr: "✕ Рантайм не найден",
+      gameOk: "✓ Приложение найдено",
       gameErr: "✕ игра не найдена",
       on: "Вкл",
       off: "Выкл",
       textures: "Текстуры",
-      toastSaved: "Настройки сохранены и применены к Larp",
+      toastSaved: "Настройки сохранены и применены к рантайму",
       toastPreset: "Применён пресет для GTX 1660 Super (6 ГБ)",
       toastPreset3050: "Применён пресет для RTX 3050 (4 ГБ): DLSS + MVFG 2x + Low-VRAM",
       toastPresetRtx3050_6gb: "Применён пресет RTX 3050 (6 ГБ): аппаратный DXR 1.1 · 1800 МБ",
@@ -1666,10 +1687,10 @@ Click "Check for Updates" to check for a newer version.</div>
       updToastAvail: (v) => `Доступно обновление лаунчера v${v}!`,
       toastLang: "Язык: Русский",
       authorLabel: "Автор: @refrakus",
-      rtBannerTitle: "NVIDIA Larp Runtime не установлен",
-      rtBannerDesc: "Скачай пропатченный Larp (фикс GTX 1660 Super + FSR/D3D12) в 1 клик.",
-      btnDlRuntime: "Скачать / обновить Larp Runtime",
-      rtInstalledToast: "NVIDIA Larp Runtime установлен!",
+      rtBannerTitle: "DX12 Runtime не установлен",
+      rtBannerDesc: "Скачай DXR 1.0 рантайм (фикс GTX 1660 Super + FSR/D3D12) в 1 клик.",
+      btnDlRuntime: "Скачать / обновить DX12 Runtime",
+      rtInstalledToast: "DX12 Runtime установлен!",
       ubTitle: "Доступна новая сборка",
       ubText: (v) => `Вышла новая сборка лаунчера v${v}.`,
       ubUpdate: "Обновить",
@@ -1903,7 +1924,7 @@ Click "Check for Updates" to check for a newer version.</div>
       ? `<span class="badge-ok">${t("gameOk")}</span>`
       : `<span class="badge-err">${t("gameErr")}</span>`;
 
-    const rtLabel = s.runtime_label || (c.rt_no_rayquery ? "AURA DXR 1.0" : "Refrakus RTX DXR 1.1");
+    const rtLabel = s.runtime_label || (c.rt_no_rayquery ? "DXR 1.0 Runtime" : "RTX DXR 1.1 Runtime");
     const homeEyebrow = document.getElementById("homeRuntimeEyebrow");
     if (homeEyebrow) homeEyebrow.textContent = `● REFRAKUS · ${rtLabel.toUpperCase()}`;
     const pathsBadge = document.getElementById("pathsRuntimeBadge");
@@ -1935,7 +1956,7 @@ Click "Check for Updates" to check for a newer version.</div>
     document.getElementById("cfgLanguage").value = lang;
     document.getElementById("versionPill").textContent = "v" + s.version;
     const rtPill = document.getElementById("runtimeVerPill");
-    const rtShort = s.runtime_mode === "dxr11" ? "RTX" : "AURA";
+    const rtShort = s.runtime_mode === "dxr11" ? "DXR11" : "DXR10";
     if (rtPill) rtPill.textContent = s.runtime_version ? `${rtShort} v${s.runtime_version}` : `${rtShort}: —`;
     if (!_lastRtCheck) renderRuntimeStatus(s.runtime_version || "", "", false);
 
@@ -1959,6 +1980,33 @@ Click "Check for Updates" to check for a newer version.</div>
     document.getElementById("cfgMotionBlur").value = c.motion_blur || "off";
     const psEl = document.getElementById("cfgPromptsStyle");
     if (psEl) psEl.value = c.prompts_style || "auto";
+    const acEl = document.getElementById("cfgAutoCleanupOld");
+    if (acEl) acEl.checked = !!c.auto_cleanup_old;
+    const acT = document.getElementById("lblAutoCleanupTitle");
+    const acD = document.getElementById("lblAutoCleanupDesc");
+    if (acT && acD) {
+      if (lang === "ru") {
+        acT.textContent = "Автоматически удалять старые сборки при обновлении";
+        acD.textContent = "Не спрашивать каждый раз и сразу очищать старые установщики, временные архивы и .bak/.old файлы (сохранения и кэш не затрагиваются).";
+      } else {
+        acT.textContent = "Auto-delete old builds on update";
+        acD.textContent = "Skip the prompt and immediately remove old installers, temp archives, and .bak/.old files (saves and cache are never touched).";
+      }
+    }
+    const nvT = document.getElementById("lblNvProfileTitle");
+    const nvD = document.getElementById("lblNvProfileDesc");
+    const nvB = document.getElementById("btnNvProfile");
+    if (nvT && nvD && nvB) {
+      if (lang === "ru") {
+        nvT.textContent = "Профиль драйвера NVIDIA (фикс 0x887A0006)";
+        nvD.textContent = "Включает флаг кучи шейдеров в драйвере NVIDIA (один запрос прав админа). Повторите после обновления драйвера.";
+        nvB.textContent = c.nvprofile_applied ? "Применено ✓" : "Применить";
+      } else {
+        nvT.textContent = "NVIDIA Driver Profile (0x887A0006 fix)";
+        nvD.textContent = "Sets shader heap flag in the NVIDIA driver (asks for Admin once). Run again after updating GPU drivers.";
+        nvB.textContent = c.nvprofile_applied ? "Applied ✓" : "Apply";
+      }
+    }
     document.getElementById("cfgRtFallback").checked = !!c.rt_no_rayquery;
     document.getElementById("cfgPotatoMode").checked = !!c.potato_mode;
     document.getElementById("cfgAmbient").value = Number(c.ambient_strength ?? 0.68);
@@ -2029,6 +2077,8 @@ Click "Check for Updates" to check for a newer version.</div>
     base.motion_blur = document.getElementById("cfgMotionBlur").value;
     const psEl = document.getElementById("cfgPromptsStyle");
     base.prompts_style = psEl ? psEl.value : "auto";
+    const acEl = document.getElementById("cfgAutoCleanupOld");
+    base.auto_cleanup_old = acEl ? !!acEl.checked : false;
     base.rt_no_rayquery = document.getElementById("cfgRtFallback").checked;
     base.potato_mode = document.getElementById("cfgPotatoMode").checked;
     base.ambient_strength = parseFloat(document.getElementById("cfgAmbient").value);
@@ -2129,6 +2179,25 @@ Click "Check for Updates" to check for a newer version.</div>
     showToast(t("toastPresetPotato"));
   }
 
+  async function applyNvProfile() {
+    const btn = document.getElementById("btnNvProfile");
+    const ru = (appState?.config?.language || "en") === "ru";
+    if (btn) { btn.disabled = true; btn.textContent = ru ? "Применяю..." : "Applying..."; }
+    try {
+      const res = await pywebview.api.apply_nvprofile();
+      if (res && res.ok) {
+        if (btn) btn.textContent = ru ? "Применено ✓" : "Applied ✓";
+        if (typeof toast === "function") toast(ru ? "Профиль NVIDIA успешно применён!" : "NVIDIA driver profile applied!");
+      } else {
+        if (btn) btn.textContent = ru ? "Применить" : "Apply";
+        const err = (res && res.error) ? res.error : (ru ? "Ошибка" : "Failed");
+        if (typeof toast === "function") toast(err, true); else alert(err);
+      }
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
   async function browse(target) {
     const res = await pywebview.api.browse_folder(target);
     if (!res.cancelled && res.state) {
@@ -2197,8 +2266,8 @@ Click "Check for Updates" to check for a newer version.</div>
     const btn = document.getElementById("btnInstallRuntime");
     const btnRe = document.getElementById("btnReinstallRuntime");
     const rtPill = document.getElementById("runtimeVerPill");
-    const rtLabel = (state && state.runtime_label) || ((state && state.config && !state.config.rt_no_rayquery) ? "Refrakus RTX DXR 1.1" : "AURA DXR 1.0");
-    const rtShort = rtLabel.includes("DXR 1.1") ? "RTX" : "AURA";
+    const rtLabel = (state && state.runtime_label) || ((state && state.config && !state.config.rt_no_rayquery) ? "RTX DXR 1.1 Runtime" : "DXR 1.0 Runtime");
+    const rtShort = rtLabel.includes("DXR 1.1") ? "DXR11" : "DXR10";
     if (rtPill && cur) rtPill.textContent = `${rtShort} v${cur}`;
     if (!box || !btn) return;
     if (latest) _lastRtCheck = true;
@@ -2342,14 +2411,65 @@ Click "Check for Updates" to check for a newer version.</div>
     await installUpdate(tag);
   }
 
+  function askCleanupChoice() {
+    const autoOn = state && state.config && state.config.auto_cleanup_old;
+    if (autoOn) return Promise.resolve({ proceed: true, cleanup: true });
+
+    return new Promise((resolve) => {
+      const modal = document.getElementById("cleanupModal");
+      const titleEl = document.getElementById("cleanupModalTitle");
+      const descEl = document.getElementById("cleanupModalDesc");
+      const remLbl = document.getElementById("cleanupRememberLabel");
+      const remChk = document.getElementById("cleanupRememberChk");
+      const btnDel = document.getElementById("cleanupBtnDelete");
+      const btnKeep = document.getElementById("cleanupBtnKeep");
+      const btnCancel = document.getElementById("cleanupBtnCancel");
+      if (!modal) return resolve({ proceed: true, cleanup: false });
+
+      if (lang === "ru") {
+        titleEl.textContent = "Удалить старые сборки?";
+        descEl.textContent = "Перед обновлением можно очистить старые установщики, временные архивы и резервные .bak/.old файлы. Сохранения, кэш и настройки не затрагиваются.";
+        remLbl.textContent = "Больше не спрашивать и всегда удалять автоматически";
+        btnDel.textContent = "Удалить и обновить";
+        btnKeep.textContent = "Не удалять";
+        btnCancel.textContent = "Отмена";
+      } else {
+        titleEl.textContent = "Delete old builds?";
+        descEl.textContent = "Before updating, you can remove old installers, temp archives, and .bak/.old backups. Saves, cache, and settings are never touched.";
+        remLbl.textContent = "Always delete automatically (don't ask again)";
+        btnDel.textContent = "Delete & Update";
+        btnKeep.textContent = "Keep Old";
+        btnCancel.textContent = "Cancel";
+      }
+      remChk.checked = false;
+      modal.style.display = "flex";
+
+      const done = async (proceed, cleanup) => {
+        modal.style.display = "none";
+        if (proceed && cleanup && remChk.checked && state && state.config) {
+          state.config.auto_cleanup_old = true;
+          const acEl = document.getElementById("cfgAutoCleanupOld");
+          if (acEl) acEl.checked = true;
+          try { await pywebview.api.save_settings(collectConfig()); } catch (_) {}
+        }
+        resolve({ proceed, cleanup });
+      };
+      btnDel.onclick = () => done(true, true);
+      btnKeep.onclick = () => done(true, false);
+      btnCancel.onclick = () => done(false, false);
+    });
+  }
+
   async function installUpdate(tag = null) {
+    const choice = await askCleanupChoice();
+    if (!choice.proceed) return;
     const wrap = document.getElementById("updProgressWrap");
     const bar = document.getElementById("updProgressBar");
     wrap.style.display = "block";
     bar.style.width = "5%";
     isDownloading = true;
     try {
-      const res = await pywebview.api.install_update(tag);
+      const res = await pywebview.api.install_update(tag, choice.cleanup);
       if (!res.ok) {
         showToast(res.error || "Update failed");
       } else {
@@ -2376,6 +2496,8 @@ Click "Check for Updates" to check for a newer version.</div>
   };
 
   async function downloadRuntime() {
+    const choice = await askCleanupChoice();
+    if (!choice.proceed) return;
     const b1 = document.getElementById("btnHomeDlRuntime");
     const b2 = document.getElementById("btnSettingsDlRuntime");
     if (b1) b1.disabled = true;
@@ -2388,7 +2510,7 @@ Click "Check for Updates" to check for a newer version.</div>
 
     isDownloading = true;
     try {
-      const res = await pywebview.api.install_larp_runtime();
+      const res = await pywebview.api.install_larp_runtime(choice.cleanup);
       if (res.ok && res.state) {
         renderState(res.state);
         showToast(t("rtInstalledToast"));
@@ -2463,5 +2585,20 @@ Click "Check for Updates" to check for a newer version.</div>
   window.addEventListener("DOMContentLoaded", initLauncher);
   initLauncher();
 </script>
+  <div id="cleanupModal" style="display:none; position:fixed; inset:0; z-index:9999; background:rgba(8,5,16,0.72); backdrop-filter:blur(8px); align-items:center; justify-content:center; padding:20px;">
+    <div style="width:100%; max-width:440px; background:rgba(19,15,31,0.96); border:1px solid rgba(44,246,232,0.45); border-radius:16px; padding:22px 24px; box-shadow:0 20px 60px rgba(0,0,0,0.65);">
+      <div id="cleanupModalTitle" style="font-size:18px; font-weight:800; color:#f7f3ff; margin-bottom:8px;">Delete old builds?</div>
+      <div id="cleanupModalDesc" style="font-size:13px; color:#b6accb; line-height:1.45; margin-bottom:14px;">Before updating, you can remove old installers, temp archives, and .bak/.old backups.</div>
+      <label style="display:flex; align-items:center; gap:9px; font-size:12.5px; color:#e2daf5; cursor:pointer; margin-bottom:18px;">
+        <input type="checkbox" id="cleanupRememberChk" style="width:15px; height:15px; accent-color:#00e5c3;" />
+        <span id="cleanupRememberLabel">Always delete automatically (don't ask again)</span>
+      </label>
+      <div style="display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap;">
+        <button class="btn-sec" id="cleanupBtnCancel" style="padding:9px 14px;">Cancel</button>
+        <button class="btn-sec" id="cleanupBtnKeep" style="padding:9px 14px; border-color:rgba(255,255,255,0.22);">Keep Old</button>
+        <button class="btn-sec" id="cleanupBtnDelete" style="padding:9px 16px; background:linear-gradient(135deg,#ff4d94,#7b3eff); border-color:rgba(255,77,148,0.8); color:#fff; font-weight:800;">Delete &amp; Update</button>
+      </div>
+    </div>
+  </div>
 </body>
 </html>
